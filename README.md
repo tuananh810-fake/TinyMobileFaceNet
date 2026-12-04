@@ -3,49 +3,54 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.8+-3776AB?style=for-the-badge&logo=python&logoColor=white" />
   <img src="https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" />
-  <img src="https://img.shields.io/badge/Weight%20INT8-210.3%20KB-success?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Full%20INT8%20LFW-97.07%25-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/ROC%20AUC-0.9941-purple?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Weight%20INT8-212.8%20KB-success?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Full%20INT8%20LFW-97.43%25-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/ROC%20AUC-0.9963-purple?style=for-the-badge" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" />
 </p>
 
 Tác giả: **Nguyễn Sỹ Tuấn Anh** ([@tuananh810-fake](https://github.com/tuananh810-fake))
 
-**TinyMobileFaceNet** là một mô hình mạng nơ-ron tích chập siêu nhẹ dành cho bài toán nhận diện và xác thực khuôn mặt (Face Verification). Mô hình được kế thừa và tinh gọn trực tiếp từ kiến trúc nổi tiếng **MobileFaceNet (2018)** nhằm tối ưu hóa triệt để cho các hệ thống nhúng, vi điều khiển và bộ tăng tốc phần cứng FPGA (Zero External DRAM, 100% Integer-Only INT8).
+**TinyMobileFaceNet** là một mô hình mạng nơ-ron tích chập siêu nhẹ dành cho bài toán nhận diện và xác thực khuôn mặt (Face Verification). Mô hình được kế thừa và tinh gọn trực tiếp từ kiến trúc nổi tiếng **MobileFaceNet (2018)** nhằm tối ưu hóa triệt để cho các hệ thống nhúng và bộ tăng tốc phần cứng FPGA **AMD Spartan-7 (`XC7S25`)** (Zero External DRAM, 100% Integer-Only INT8).
 
 ---
 
-## 🌟 Đặc điểm kỹ thuật nổi bật
+## 🌟 Đặc điểm kỹ thuật nổi bật (Phiên bản v4 Space-to-Depth)
 
-- **Kích thước đầu vào:** `32 × 32 × 3` (giảm 91.8% dung lượng đệm so với chuẩn `112 × 112`).
-- **Tổng số phép tính (MACs):** **5,758,976 MACs (`5.759 MMACs`)** (~6.40 ms / ~156 FPS trên mảng 9 DSP @ 100 MHz).
+- **Đầu vào Hybrid Space-to-Depth:** `112 × 112` $\xrightarrow{\text{INTER\_AREA}}$ `64 × 64 × 3` $\xrightarrow{\text{Space-to-Depth (2x)}}$ **`32 × 32 × 12`** (`12.00 KB`, nằm gọn trong Ping-Pong RAM `16 KB` có sẵn — **0 tốn thêm BRAM, 0 tốn thêm DSP48E1, giữ nguyên 100% kiến trúc RTL 17 lớp sau**).
+- **Tổng số phép tính (MACs):** **6,422,528 MACs (`6.42 MMACs`)** (~7.14 ms / ~140 FPS trên mảng 9 DSP48E1 @ 100 MHz).
 - **Dung lượng phần cứng Full-INT8 (Zero-BN):**
-  - Trọng số `Conv2d` (`INT8`): **215,360 bytes (`210.31 KB`)**
-  - Hệ số `PReLU` (`Q0.7 INT8`): **1,728 bytes (`1.69 KB`)**
+  - Trọng số `Conv2d` (`INT8`): **217,952 bytes (`212.84 KB`)** *(Bản v3 `32×32×3`: `215,360 bytes` / `210.31 KB`)*
+  - Hệ số `PReLU` (`Q0.7 INT8`, `>> 7`): **1,728 bytes (`1.69 KB`)**
   - Hằng số `Bias` (`INT32`): **2,528 giá trị (`9.88 KB`)**
-  - Hệ số làm tròn `M` (`INT32`, dịch cố định `>> 16`): **2,528 giá trị (`9.88 KB`)**
-  - Bộ đệm `Ping-Pong RAM` tối thiểu: **24.00 KB** (khuyến nghị **2 bank × 16 KB = 32 KB**).
-- **Phương pháp huấn luyện:** **BatchNorm + BN Folding** $\to$ **Relational Knowledge Distillation (Cosine + Pairwise RKD)** với căn chỉnh 5 điểm **RetinaFace** $\to$ **Quantization-Aware Training (QAT Full-INT8)**.
+  - Hệ số tái lượng tử hóa `M` (`INT32`, dịch cố định `>> 16`): **2,528 giá trị (`9.88 KB`)**
+  - Bộ đệm `Ping-Pong RAM`: **2 bank × 16 KB = 32 KB** + `Skip RAM` **4 KB** + `Weight Buffer` **32 KB** (~19/45 BRAM trên `XC7S25`).
+- **Phương pháp huấn luyện:** **RetinaFace 5-Point Alignment** $\to$ **BatchNorm + Zero-BN Folding** $\to$ **Knowledge Distillation (Cosine + Pairwise RKD)** $\to$ **Huấn luyện song song FP32 & QAT Full-INT8 đối xứng (`[-127, +127]`)**.
 
 ---
 
 ## 📊 Kết quả kiểm tra độ tin cậy trên chuẩn LFW (10-Fold, 6,000 cặp ảnh)
 
-| Phiên bản mô hình | 10-Fold Accuracy | ROC AUC | Equal Error Rate (EER) | Threshold |
-| :--- | :---: | :---: | :---: | :---: |
-| Bản v1 (No-BN + Haar Cascade) | 90.45% | 0.9603 | 10.12% | 0.272 |
-| Bản v2 FP32 Folded-BN (RetinaFace + RKD) | 96.68% ± 0.83% | 0.9945 | 3.22% | 0.243 |
-| **🏆 Bản v3 QAT Full-INT8 (Integer-Only Golden Model)** | **97.07% ± 0.78%** | **0.9941** | **3.27%** | **0.240** |
+| Phiên bản mô hình | Kiểu số học | 10-Fold Accuracy | ROC AUC | EER (%) | Threshold |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Bản v1 (No-BN + Haar Cascade, `32×32×3`) | FP32 | 90.45% | 0.9603 | 10.12% | 0.272 |
+| Bản v2 Folded-BN (RetinaFace + RKD, `32×32×3`) | FP32 | 96.68% ± 0.83% | 0.9945 | 3.22% | 0.243 |
+| Bản v3 QAT Full-INT8 (`32×32×3`, Bit-True Golden) | Full-INT8 | 97.07% ± 0.78% | 0.9941 | 3.27% | 0.240 |
+| **Bản v4 Space-to-Depth (`32×32×12`, FP32)** | **FP32** | **97.98% ± 0.63%** | **0.9970** | **2.27%** | **0.248** |
+| **🏆 Bản v4 Space-to-Depth (`32×32×12`, Bit-True Golden)** | **Full-INT8** | **97.43% ± 0.45%** | **0.9963** | **2.70%** | **0.242** |
 
 <p align="center">
-  <img src="hardware_export/qat_int8_lfw_report.png" alt="QAT Full-INT8 LFW Benchmark Report" width="92%"/>
+  <img src="docs/report_s2d_int8_final.png" alt="Space-to-Depth Full-INT8 LFW Benchmark Report" width="92%"/>
 </p>
 
-## ⚙️ Bộ tham số phần cứng Full-INT8 (`hardware_export/`)
-- **Bảng tiêu chí gốc 18 tầng (MACs, RAM, Latency):** [hardware_export/Hardware_Baseline_Spec.md](hardware_export/Hardware_Baseline_Spec.md)
-- **Thông số lượng tử hóa (`M`, `shift=16`, offset, shape):** [hardware_export/quant_params.json](hardware_export/quant_params.json)
-- **File nạp ROM/RAM Verilog (`$readmemh`):** `weights_int8.mem`, `bias_int32.mem`, `prelu_q07.mem`, `requant_mult_int32.mem`
-- **Đáp án chuẩn từng tầng cho Testbench Verilog:** `hardware_export/golden_vectors/` (`input_32x32_int8.mem` + 18 tầng + 2 Residual + `final_embedding_128d_int8.txt`)
+## ⚙️ Bộ tham số phần cứng Full-INT8 & Kiến trúc RTL
+- **Phiên bản mới nhất v4 Space-to-Depth (`32×32×12`, `97.43%` Bit-True INT8):**
+  - Trọng số huấn luyện tốt nhất: `s2d_training_workspace/weights_fp32/best_s2d_fp32.pt` & `s2d_training_workspace/weights_int8/best_s2d_qat_int8.pt`
+  - Gói phần cứng `.mem` + `quant_params.json` + `golden_vectors/` (22 vector đáp án chuẩn): `s2d_training_workspace/hardware_export_s2d/`
+  - Lịch sử huấn luyện song song 1,240 epochs: [s2d_training_workspace/history_s2d_fp32_int8.csv](s2d_training_workspace/history_s2d_fp32_int8.csv)
+- **Phiên bản cơ sở v3 (`32×32×3`, `97.07%` Bit-True INT8):** `hardware_export/` ([Hardware_Baseline_Spec.md](hardware_export/Hardware_Baseline_Spec.md), [quant_params.json](hardware_export/quant_params.json))
+- **Đặc tả kiến trúc FSMD 8 trạng thái cho VHDL/FPGA:** [docs/FSMD_Architecture_Spec.md](docs/FSMD_Architecture_Spec.md)
+- **Cẩm nang giải mã CNN & Computational Graph:** [docs/Cam_Nang_CNN_Va_Graph_TinyMobileFaceNet.md](docs/Cam_Nang_CNN_Va_Graph_TinyMobileFaceNet.md)
 
 ---
 
@@ -95,8 +100,10 @@ Dự án đi kèm notebook **`TinyMobileFaceNet_LFW_Colab_Training.ipynb`** giú
 ---
 
 ## 📄 Báo cáo kỹ thuật chi tiết
-Báo cáo kỹ thuật toàn diện định dạng PDF chuẩn IEEE/Monograph (10 trang) bao gồm giải thích toán học, kiến trúc mạng, phương pháp huấn luyện và phân tích lỗi có sẵn tại:
-👉 [docs/Kiem_Tra_Tinh_Tin_Cay_TinyMobileFaceNet.pdf](docs/Kiem_Tra_Tinh_Tin_Cay_TinyMobileFaceNet.pdf)
+- **Báo cáo nâng cấp Space-to-Depth & Full-INT8 cho FPGA Spartan-7 (7 trang, PDF + LaTeX):**
+  👉 [docs/Bao_Cao_Cap_Nhat_TinyMobileFaceNet_S2D_INT8.pdf](docs/Bao_Cao_Cap_Nhat_TinyMobileFaceNet_S2D_INT8.pdf)
+- **Báo cáo kiểm tra tính tin cậy bản cơ sở:**
+  👉 [docs/Kiem_Tra_Tinh_Tin_Cay_TinyMobileFaceNet.pdf](docs/Kiem_Tra_Tinh_Tin_Cay_TinyMobileFaceNet.pdf)
 
 ---
 

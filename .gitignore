@@ -48,3 +48,11 @@ lfw_benchmark_report.png
 
 # Local Windows helper scripts
 *.bat
+
+# Temporary A/B experiments & scratch files
+exp_s2d_results/
+experiments/
+tiny_mobilefacenet_graph.pt
+tu
+s2d_training_workspace/weights_fp32/latest_s2d_fp32.pt
+s2d_training_workspace/weights_int8/latest_s2d_qat_int8.pt

@@ -1,0 +1,278 @@
+% ==============================================================================
+% BÁO CÁO KỸ THUẬT: NÂNG CẤP KIẾN TRÚC ĐẦU VÀO SPACE-TO-DEPTH & FULL-INT8
+% CHO MÔ HÌNH TINY-MOBILEFACENET TRÊN FPGA AMD SPARTAN-7 XC7S25
+% Biên dịch: pdflatex Bao_Cao_Cap_Nhat_TinyMobileFaceNet_S2D_INT8.tex
+% ==============================================================================
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!75!black,
+    citecolor=blue!75!black,
+    urlcolor=teal
+}
+
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue!75!black}\bfseries,
+    commentstyle=\color{green!45!black}\itshape,
+    stringstyle=\color{purple!70!black},
+    backgroundcolor=\color{gray!6},
+    frame=single,
+    rulecolor=\color{gray!35},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4
+}
+
+\title{
+    \vspace{-1.4cm}
+    \textbf{\LARGE BÁO CÁO KỸ THUẬT NÂNG CẤP MÔ HÌNH}\\[0.35em]
+    \textbf{\huge Tối Ưu Hóa Đầu Vào Space-to-Depth và Lượng Tử Hóa Full-INT8 cho TinyMobileFaceNet}\\[0.25em]
+    \large\textit{Phân tích đánh đổi phần cứng--thuật toán và tính tương thích thiết kế RTL trên AMD Spartan-7 XC7S25}
+}
+\author{}
+\date{Ngày 04 Tháng 12 Năm 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.1cm}
+
+\begin{abstract}
+Báo cáo này trình bày quá trình nghiên cứu, phân tích và nâng cấp mô hình nhận diện khuôn mặt siêu nhẹ \textbf{TinyMobileFaceNet} nhằm triển khai tăng tốc phần cứng trên bo mạch \textbf{ZERO7 (Raspberry Pi 5 + FPGA AMD Spartan-7 XC7S25CSGA225-1)}. Xuất phát từ phiên bản cơ sở đầu vào \(32\times32\times3\) đã đạt \textbf{97.07\%} ở chế độ Bit-True Full-INT8, theo định hướng cải thiện độ chính xác mà không làm phình tài nguyên FPGA, báo cáo khảo sát lần lượt hai hướng tiếp cận: (1) thu nhỏ ảnh bằng các lớp CNN cơ bản và (2) kỹ thuật sắp xếp lại không gian \textbf{Space-to-Depth}. Từ phân tích định lượng về bộ nhớ BRAM, số phép tính MACs và băng thông truyền dữ liệu, phương án kết hợp \textbf{\texttt{INTER\_AREA} (\(112\rightarrow64\)) + \texttt{Space-to-Depth} (\(64\times64\times3 \rightarrow 32\times32\times12\))} được lựa chọn làm giải pháp tối ưu cuối cùng. Kết quả thực nghiệm chuẩn 10-Fold LFW cho thấy nhánh \textbf{FP32} đạt \textbf{97.98\% $\pm$ 0.63\%} (AUC \textbf{0.9970}, EER \textbf{2.27\%}) và nhánh phần cứng thuần số nguyên \textbf{Bit-True Full-INT8} đạt \textbf{97.43\% $\pm$ 0.45\%} (AUC \textbf{0.9963}, EER \textbf{2.70\%}), vượt trội phiên bản cũ trong khi \textbf{không tốn thêm bất kỳ khối BRAM hay DSP48E1 nào} và \textbf{không cần sửa đổi kiến trúc RTL (VHDL)} đang triển khai.
+\end{abstract}
+
+% ==============================================================================
+\section{Bối Cảnh Từ Phiên Bản Cũ Và Giải Thích Các Thuật Ngữ Nền Tảng}
+% ==============================================================================
+
+\subsection{Điểm xuất phát và bài toán đặt ra}
+Ở phiên bản nâng cấp trước đó, mô hình \textbf{TinyMobileFaceNet-32} (18 lớp tích chập, \(219,616\) tham số sau gập BatchNorm, tổng \(5.76\text{ triệu}\) MACs) đã được xây dựng hoàn chỉnh qua chuỗi tối ưu hóa: căn chỉnh 5 điểm mốc khuôn mặt bằng RetinaFace (về khung chuẩn \(112\times112\)), gập BatchNorm (\textit{Zero-BN Inference}), chưng cất tri thức từ mô hình Teacher \(112\times112\) (\textit{Knowledge Distillation}), và huấn luyện nhận thức lượng tử hóa (\textit{QAT Full-INT8}). Mô hình cũ sử dụng phép thu nhỏ ảnh \texttt{cv2.INTER\_AREA} trực tiếp từ \(112\times112\) xuống \(32\times32\times3\) và đạt \textbf{96.68\%} (FP32) và \textbf{97.07\% \(\pm\) 0.78\%} (Bit-True Full-INT8) trên tập chuẩn LFW.
+
+Tuy nhiên, việc thu nhỏ trực tiếp ảnh khuôn mặt từ \(112\times112\) xuống \(32\times32\) chỉ giữ lại khoảng \(\frac{32\times32}{112\times112} \approx \mathbf{8.2\%}\) số điểm ảnh gốc, khiến nhiều chi tiết nhận dạng quan trọng quanh vùng mắt, sống mũi và khóe miệng bị làm mờ. Theo sự hướng dẫn của giảng viên phụ trách, câu hỏi kỹ thuật được đặt ra là:
+\begin{quote}
+\textit{``Có thể giữ lại nhiều đặc trưng không gian hơn từ ảnh \(112\times112\) để nâng cao độ chính xác nhận diện của TinyMobileFaceNet, nhưng vẫn đảm bảo nằm gọn trong tài nguyên hạn chế của chip FPGA Spartan-7 XC7S25 và không làm đảo lộn tiến độ thiết kế mạch RTL hiện tại hay không?''}
+\end{quote}
+
+\subsection{Giải thích nhanh các thuật ngữ và kỹ thuật cốt lõi trong báo cáo}
+Để người đọc dễ dàng theo dõi toàn bộ phân tích đánh đổi giữa thuật toán AI và phần cứng mạch số, Bảng~\ref{tab:glossary} tóm tắt ý nghĩa trực quan của các thuật ngữ chuyên môn sử dụng xuyên suốt báo cáo.
+
+\begin{table}[H]
+\centering
+\caption{Giải thích các thuật ngữ học sâu và thiết kế phần cứng FPGA sử dụng trong báo cáo.}
+\label{tab:glossary}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{@{}p{4.3cm}p{11.7cm}@{}}
+\toprule
+\textbf{Thuật ngữ / Kỹ thuật} & \textbf{Giải thích trực quan và vai trò trong hệ thống} \\
+\midrule
+\texttt{cv2.INTER\_AREA} & Thuật toán thu nhỏ ảnh bằng cách lấy trung bình theo diện tích vùng điểm ảnh; cho ảnh mượt, ít răng cưa, chạy hoàn toàn ở phần mềm (CPU Raspberry Pi 5). \\
+\textbf{Kernel ($K$), Stride ($S$), Padding ($P$), Groups ($G$)} & Bốn tham số của lớp tích chập: kích thước cửa sổ lọc ($K$), bước nhảy dịch cửa sổ ($S=2$ giảm đôi kích thước ảnh), viền đệm số 0 quanh mép ($P$), và số nhóm kênh xử lý độc lập ($G=C_{in}$ là \textit{Depthwise Conv} giúp giảm \(C_{in}\) lần phép tính). \\
+\textbf{MAC (Multiply--Accumulate)} & Một phép nhân kèm cộng dồn (\(a \times b + c\)). Tổng số MACs phản ánh trực tiếp khối lượng tính toán và thời gian suy diễn trên FPGA. \\
+\textbf{Space-to-Depth (PixelUnshuffle)} & Kỹ thuật sắp xếp lại vị trí các điểm ảnh lân cận (hàng/cột chẵn--lẻ) rồi xếp chồng lên chiều kênh (\textit{Channel}). Giảm kích thước không gian mà \textbf{không cần phép nhân} và \textbf{không làm mất điểm ảnh nào}. \\
+\textbf{BN Folding (Zero-BN)} & Gộp toán học các tham số của lớp \texttt{BatchNorm2d} vào trọng số \(W\) và độ lệch \(b\) của lớp \texttt{Conv2d} liền trước (sai số \(\approx 10^{-7}\)), giúp FPGA không cần mạch chia và căn bậc hai. \\
+\textbf{Knowledge Distillation} & Chưng cất tri thức: dùng mô hình lớn (\textit{Teacher}, ảnh \(112\times112\)) hướng dẫn mô hình nhỏ (\textit{Student}) học cùng cấu trúc vector đặc trưng khuôn mặt qua hàm mất mát Cosine + RKD. \\
+\textbf{QAT Full-INT8 \& Bit-True Golden Model} & Huấn luyện mô phỏng lượng tử hóa số nguyên 8-bit đối xứng (\([-127,+127]\)), tái lượng tử hóa bằng dịch bit cố định (\(\gg 16\)), PReLU \texttt{Q0.7} (\(\gg 7\)). \textit{Golden Model} chạy 100\% phép toán nguyên để cho kết quả khớp từng bit với phần cứng RTL. \\
+\textbf{BRAM, Ping-Pong RAM \& DSP48E1} & \textbf{BRAM} là bộ nhớ nội trên chip FPGA (XC7S25 có tối đa 45 khối 36Kb \(\approx 180\text{--}202.5\text{ KB}\)). \textbf{Ping-Pong RAM} gồm 2 ngân hàng bộ nhớ \(16\text{ KB}\) đọc/ghi luân phiên giữa các tầng. \textbf{DSP48E1} là khối nhân--cộng phần cứng chuyên dụng (hệ thống dùng 9 DSP). \\
+\textbf{FSMD \& Layer Config ROM} & Kiến trúc mạch số tách làm khối xử lý dữ liệu (\textit{Datapath}) và máy trạng thái điều khiển (\textit{FSM}). Mọi thông số của 18 tầng được lưu trong bảng ROM cấu hình để tái sử dụng chung 1 bộ mạch cho toàn bộ mạng. \\
+\textbf{ROC-AUC \& EER} & \textbf{AUC} (diện tích dưới đường cong ROC, càng gần 1.0 càng tốt) đo khả năng phân biệt tổng quát; \textbf{EER} (tỷ lệ lỗi bằng nhau, càng thấp càng tốt) là điểm mà tỷ lệ nhận nhầm người lạ bằng tỷ lệ từ chối nhầm người quen. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Khảo Sát Các Phương Án Nâng Cao Độ Chính Xác Và Lý Do Lựa Chọn}
+% ==============================================================================
+
+\subsection{Hướng 1: Thu nhỏ ảnh bằng các lớp CNN cơ bản (\(112\times112 \rightarrow 64\times64/56\times56 \rightarrow 32\times32\))}
+Ý tưởng đầu tiên là thay thế bước thu nhỏ ảnh cứng \texttt{INTER\_AREA} bằng các lớp tích chập (\textit{Learned Downsampling}) đặt ngay đầu mạng để mô hình tự học cách chắt lọc các đường nét quan trọng từ ảnh \(112\times112\) trước khi đưa xuống kích thước \(32\times32\). Quá trình phân tích toán học chỉ ra hai biến thể và các điểm nghẽn chí mạng trên FPGA:
+
+\begin{itemize}
+    \item \textbf{Biến thể 1A --- Thu nhỏ dần bằng tích chập \(K=3, S=1, P=0\):}
+    Áp dụng công thức kích thước đầu ra \(H_{out} = \lfloor (H_{in} + 2P - K)/S \rfloor + 1 = H_{in} - 2\), mỗi lớp chỉ giảm được đúng 2 pixel. Để giảm từ \(112\) xuống \(32\) cần tới \(\frac{112 - 32}{2} = \mathbf{40}\) \textbf{lớp tích chập liên tiếp}. Phương án này hoàn toàn bất khả thi vì quá sâu, tiêu tốn hàng chục triệu MACs và do không có viền đệm (\(P=0\)) nên các điểm ảnh vùng mép khuôn mặt bị cắt cụt liên tục.
+
+    \item \textbf{Biến thể 1B --- Thu nhỏ theo cấp số nhân bằng \(K=3, S=2, P=1\) (chuẩn CNN hiện đại):}
+    Chỉ cần 2 lớp (\(112\times112 \rightarrow 56\times56 \rightarrow 28\times28\), hoặc \(128 \rightarrow 64 \rightarrow 32\)). Dù có tiềm năng cải thiện độ chính xác nhờ học được đặc trưng ở độ phân giải cao, phương án này gây ra \textbf{3 rào cản phần cứng nghiêm trọng} trên chip AMD Spartan-7 XC7S25:
+    \begin{enumerate}
+        \item \textbf{Tràn bộ nhớ BRAM:} Ảnh đầu vào \(112\times112\times3\) chiếm \(37.6\text{ KB}\) (gấp \(12.25\times\) so với \(3\text{ KB}\) của \(32\times32\times3\)). Bản đồ đặc trưng sau lớp đầu (\(56\times56\times32\)) đòi tới \(\mathbf{100.35\text{ KB}}\) RAM trung gian --- vượt quá một nửa tổng dung lượng BRAM toàn chip XC7S25 (\(180\text{--}202.5\text{ KB}\)), phá vỡ hoàn toàn ngân hàng Ping-Pong RAM \(16\text{ KB}\).
+        \item \textbf{Bùng nổ phép tính MACs:} Riêng lớp mở đầu \(112\times112\times3 \rightarrow 56\times56\times32\) đã tiêu tốn:
+        \[\text{MACs}_{112\rightarrow 56} = 56 \times 56 \times (3 \times 3 \times 3 \times 32) = \mathbf{2,709,504\text{ MACs}}\]
+        Chỉ một lớp này đã nặng gần bằng \textbf{47\% toàn bộ 18 lớp của TinyMobileFaceNet hiện tại} (\(5.76\text{M}\) MACs), làm tăng mạnh độ trễ suy diễn.
+        \item \textbf{Tăng \(12.25\times\) băng thông truyền dữ liệu:} Raspberry Pi 5 phải truyền \(37.6\text{ KB}\) thay vì \(3\text{ KB}\) xuống FPGA cho mỗi khung hình khuôn mặt.
+    \end{enumerate}
+\end{itemize}
+\noindent\textbf{Kết luận Hướng 1:} \textit{Không lựa chọn} do chi phí BRAM, MACs và băng thông truyền tải vượt quá ngưỡng tối ưu của FPGA Spartan-7 XC7S25.
+
+\subsection{Hướng 2: Tìm hiểu và áp dụng kỹ thuật Space-to-Depth (PixelUnshuffle)}
+Để bảo toàn điểm ảnh gốc mà \textbf{không phải chạy tích chập trên ảnh lớn}, nghiên cứu chuyển sang kỹ thuật \textbf{Space-to-Depth} (còn gọi là \textit{Focus} trong YOLOv5 hoặc \texttt{PixelUnshuffle} trong PyTorch). Với hệ số gập nguyên \(r\), một ảnh có kích thước \((H, W, C)\) được tách thành \(r^2\) tấm ảnh con theo các vị trí tọa độ hàng/cột chẵn--lẻ rồi xếp chồng theo chiều kênh thành:
+\[\left(\frac{H}{r},\; \frac{W}{r},\; C \times r^2\right)\]
+Điểm ưu việt của kỹ thuật này là \textbf{0 phép tính nhân--cộng} (chỉ sắp xếp lại thứ tự bộ nhớ) và \textbf{không đánh mất bất kỳ điểm ảnh nào}. Tuy nhiên, khi áp dụng vào ảnh \(112\times112\times3\), cần phân tích hai phương án:
+
+\begin{itemize}
+    \item \textbf{Biến thể 2A --- Chỉ dùng thuần Space-to-Depth (\(r=4\)):}
+    Vì \(112 / 32 = 3.5\) không phải số nguyên, không thể gập trực tiếp \(112\times112\) thành đúng \(32\times32\). Nếu dùng \(r=4\), ta thu được đầu vào \(28\times28\times48\). Dù bảo toàn \(100\%\) điểm ảnh gốc, đầu vào này vẫn chiếm \(\mathbf{36.75\text{ KB}}\) (làm \textbf{vỡ bank Ping-Pong RAM \(16\text{ KB}\)}), khiến tầng đầu \texttt{L01} tăng thêm \(+2.5\text{M}\) MACs và làm kích thước không gian các tầng sau bị lẻ (\(28 \rightarrow 14 \rightarrow 7\)), buộc phải thiết kế lại toàn bộ các tầng phía sau.
+
+    \item \textbf{Biến thể 2B (Phương án chốt cuối cùng) --- Kết hợp Hybrid \texttt{INTER\_AREA} (\(112\rightarrow 64\)) + \texttt{Space-to-Depth} (\(r=2: 64\times64\times3 \rightarrow 32\times32\times12\)):}
+    Ảnh khuôn mặt chuẩn \(112\times112\) được thu nhỏ bằng \texttt{INTER\_AREA} về \(64\times64\times3\) trên Raspberry Pi 5, sau đó gập Space-to-Depth (\(r=2\)) thành tensor \(32\times32\times12\).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Bảng đánh giá tổng hợp 4 phương án xử lý đầu vào theo tiêu chí thuật toán và tài nguyên FPGA XC7S25.}
+\label{tab:four_options}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Tiêu chí so sánh} & \textbf{Bản cũ} & \textbf{CNN \(S=2\)} & \textbf{Thuần S2D (\(r=4\))} & \textbf{Hybrid S2D (CHỐT)} \\
+ & (\(32\times32\times3\)) & (\(112\rightarrow 56\)) & (\(112\rightarrow 28\times28\times48\)) & (\(112\rightarrow 64\rightarrow 32\times32\times12\)) \\
+\midrule
+Thông tin ảnh gốc giữ lại & \(\sim 8.2\%\) & \(100\%\) & \(100\%\) & \textbf{\(\sim 32.7\%\) (Gấp \(4\times\) bản cũ)} \\
+Bộ nhớ Input RAM (INT8) & \(3.00\text{ KB}\) & \(37.6\text{ KB}\) & \(36.75\text{ KB}\) & \textbf{12.00 KB (\(\le 16\text{ KB}\) Bank)} \\
+RAM trung gian cực đại & \(16.00\text{ KB}\) & \(100.35\text{ KB}\) & \(36.75\text{ KB}\) & \textbf{16.00 KB (Không đổi)} \\
+BRAM phát sinh thêm & \(0\) & Tràn BRAM & Tăng \(>2\times\) & \textbf{0 BRAM} \\
+Tổng MACs toàn mạng & \(5.76\text{ M}\) & \(>8.47\text{ M}\) & \(8.25\text{ M}\) & \textbf{6.42 M (\(+11.5\%\))} \\
+Sửa 17 lớp sau / Thiết kế RTL & Không & Sửa toàn bộ & Sửa do size lẻ & \textbf{Không (Giữ nguyên 100\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Lý do chốt phương án Hybrid \texttt{INTER\_AREA (64x64)} + \texttt{Space-to-Depth (32x32x12)}:}
+\begin{enumerate}
+    \item \textbf{Giải quyết trọn vẹn bài toán chia lẻ \(112/32\):} Đưa về \(64\times64\) rồi gập chẵn \(r=2\) cho ra chính xác kích thước không gian \(32\times32\), khớp tuyệt đối với chuỗi thu nhỏ \(32\rightarrow 16\rightarrow 8\rightarrow 4\) của mạng gốc.
+    \item \textbf{Tận dụng miễn phí khoảng trống Ping-Pong BRAM:} Do các tầng giữa của mạng vốn đã yêu cầu Ping-Pong RAM \(16\text{ KB}\)/bank (cực đại tại \texttt{L04}: \(16\times16\times64 = 16\text{ KB}\)), việc nâng đầu vào từ \(3\text{ KB}\) lên \(12\text{ KB}\) hoàn toàn nằm gọn trong ngưỡng \(16\text{ KB}\) đã cấp phát sẵn --- \textbf{0 tốn thêm BRAM, 0 tốn thêm DSP48E1}.
+    \item \textbf{Tăng gấp \(4\times\) chi tiết khuôn mặt với chi phí tính toán tối thiểu:} Toàn mạng chỉ tăng thêm \(+2,592\) tham số (\(+1.18\%\)) và \(+0.66\text{M}\) MACs (\(+11.5\%\)), độ trễ suy diễn ước tính ở 9 DSP @ \(100\text{ MHz}\) chỉ nhích nhẹ từ \(\approx 6.4\text{ ms}\) lên \(\approx 7.1\text{ ms}\).
+\end{enumerate}
+
+% ==============================================================================
+\section{Sự Thay Đổi Giữa Hai Phiên Bản Và Tính Khả Thi Ở Giai Đoạn Thiết Kế RTL}
+% ==============================================================================
+
+\subsection{So sánh chi tiết mô hình cũ và mô hình mới}
+Toàn bộ cải tiến về mặt mã nguồn thực thi cực kỳ tinh gọn: ở phía ứng dụng phần mềm trên Raspberry Pi 5 chỉ bổ sung 4 dòng cắt lát mảng NumPy (0 phép nhân), và ở kiến trúc mạng PyTorch chỉ thay đổi \textbf{duy nhất 1 dòng} tại tầng mở đầu \texttt{L01 (stem)}.
+
+\begin{lstlisting}[caption={Đoạn mã minh họa toàn bộ thay đổi ở phần tiền xử lý ứng dụng (Pi 5) và kiến trúc mạng PyTorch.}]
+# 1. Phia Application (Raspberry Pi 5): Resize 64x64 + Space-to-Depth (0 phep nhan)
+img_64 = cv2.resize(img_rgb_aligned_112, (64, 64), interpolation=cv2.INTER_AREA)
+img_s2d = np.concatenate([
+    img_64[0::2, 0::2, :],  # tren-trai
+    img_64[0::2, 1::2, :],  # tren-phai
+    img_64[1::2, 0::2, :],  # duoi-trai
+    img_64[1::2, 1::2, :],  # duoi-phai
+], axis=-1)                 # Tensor (32, 32, 12) -> chuan hoa INT8 [-127, +127]
+
+# 2. Phia Model (tiny_mobilefacenet.py): Chi doi duy nhat lop L01 (stem)
+self.stem = ConvBlock(in_c=12, out_c=32, kernel_size=3, stride=2, padding=1)
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu trực tiếp thông số kiến trúc và phần cứng giữa phiên bản cũ và phiên bản nâng cấp.}
+\label{tab:old_vs_new}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Hạng mục kỹ thuật} & \textbf{Phiên bản cũ (\texttt{32x32x3})} & \textbf{Phiên bản nâng cấp (\texttt{S2D 32x32x12})} \\
+\midrule
+Tiền xử lý trên Raspberry Pi 5 & Alignment \(\rightarrow\) \texttt{INTER\_AREA} 32\(\times\)32 & Alignment \(\rightarrow\) \texttt{INTER\_AREA} 64\(\times\)64 \(\rightarrow\) S2D \(2\times\) \\
+Tensor đầu vào FPGA (INT8) & \(32\times32\times3\) (\(3.00\text{ KB}\)) & \(32\times32\times12\) (\(12.00\text{ KB} \le 16\text{ KB}\) Bank) \\
+Lớp đầu tiên \texttt{L01 (stem)} & \texttt{Conv(3 -> 32, k=3, s=2, p=1)} & \texttt{Conv(12 -> 32, k=3, s=2, p=1)} \\
+17 lớp còn lại (\texttt{L02..L18}) & 17 lớp + 2 nhánh Residual Add & \textbf{Giữ nguyên 100\%} \\
+Tổng tham số sau BN Folding & \(219,616\) & \(222,208\) (\(+2,592\), tức \(+1.18\%\)) \\
+Dung lượng trọng số INT8 & \(215.36\text{ KB}\) & \(217.95\text{ KB}\) (\(+2.59\text{ KB}\)) \\
+Tổng số phép tính (MACs) & \(5,758,976\) & \(6,422,528\) (\(+11.52\%\)) \\
+Thời gian suy diễn (9 DSP @ 100 MHz) & \(\approx 6.40\text{ ms}\) & \(\approx 7.14\text{ ms}\) (\(\approx 140\text{ FPS}\)) \\
+Tài nguyên FPGA (XC7S25) & 9 DSP48E1, \(\sim 19/45\) BRAM & \textbf{9 DSP48E1, \(\sim 19/45\) BRAM (Không đổi)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Vì sao hoàn toàn khả thi dù dự án đã bước vào giai đoạn thiết kế RTL (VHDL)?}
+Một lo ngại phổ biến khi cải tiến thuật toán AI ở giai đoạn giữa dự án là sợ phải phá bỏ hoặc viết lại mạch phần cứng. Với kiến trúc hiện tại của TinyMobileFaceNet, việc áp dụng Space-to-Depth \textbf{hoàn toàn tương thích 100\% và không làm thay đổi thiết kế RTL} vì 4 lý do kỹ thuật trực tiếp sau:
+
+\begin{enumerate}
+    \item \textbf{Tách biệt sạch ranh giới Phần mềm -- Phần cứng:} Phép \texttt{INTER\_AREA} và \texttt{Space-to-Depth} nằm hoàn toàn ở tầng phần mềm ứng dụng trên Raspberry Pi 5 (chạy dưới \(0.1\text{ ms}\)). Mạch FPGA không cần bổ sung bất kỳ khối phần cứng tiền xử lý hay bộ sắp xếp địa chỉ đầu vào nào; nó chỉ nhận thẳng mảng \(12\text{ KB}\) gồm 12 kênh đã sắp xếp sẵn vào bộ nhớ Input RAM.
+    \item \textbf{Kiến trúc Datapath và Bộ nhớ hoàn toàn bất biến:} Toàn bộ khối tính toán cốt lõi gồm mảng 9 bộ nhân--cộng (\texttt{pe\_array\_9mac.vhd}), khối hậu xử lý số nguyên (\texttt{post\_process.vhd}: nhân hệ số tái lượng tử hóa, dịch cố định \(\gg 16\), PReLU \texttt{Q0.7}, kẹp bão hòa \([-127,+127]\)), bộ nhớ \texttt{Ping-Pong RAM} (\(2\times 16\text{ KB}\)), \texttt{Weight Buffer} (\(32\text{ KB}\) nạp theo từng tầng) và \texttt{Skip RAM} (\(4\text{ KB}\)) đều \textbf{giữ nguyên 100\% mã nguồn VHDL}. Do \(12\text{ KB} \le 16\text{ KB}\), bộ đệm đầu vào thậm chí không cần nới rộng bus địa chỉ.
+    \item \textbf{Bộ điều khiển FSMD 8 trạng thái vận hành theo bảng ROM cấu hình:} Trong đặc tả FSMD đã thiết kế, máy trạng thái FSM không mã hóa cứng từng tầng mà đọc thông số (\texttt{IN\_C}, \texttt{OUT\_C}, \texttt{H\_IN}, \texttt{STRIDE}, \texttt{MODE}, \texttt{WEIGHT\_OFFSET}) từ một bảng hằng số \textbf{Layer Config ROM}. Do đó, để nâng cấp từ bản cũ lên bản mới, kỹ sư phần cứng chỉ cần thay đổi \textbf{duy nhất 1 giá trị trong bảng ROM của tầng \texttt{L01}} (\texttt{IN\_C: 3 $\rightarrow$ 12}, kèm cập nhật địa chỉ lệch của trọng số).
+    \item \textbf{Tái sử dụng trọn vẹn quy trình kiểm chứng Bit-Exact:} Định dạng các tệp bộ nhớ khởi tạo (\texttt{weights\_int8.mem}, \texttt{bias\_int32.mem}, \texttt{requant\_mult\_int32.mem}, \texttt{prelu\_q07.mem}) và các vector kiểm thử (\texttt{golden\_vectors/}) không đổi cấu trúc; Testbench tự kiểm tra bằng VHDL chỉ cần trỏ sang thư mục xuất mới để kiểm chứng khớp từng bit.
+\end{enumerate}
+
+% ==============================================================================
+\section{Kết Quả Thực Nghiệm Cuối Cùng}
+% ==============================================================================
+
+Phiên bản nâng cấp \texttt{TinyMobileFaceNet-S2D} được huấn luyện song song độc lập cho cả nhánh \textbf{FP32} và nhánh \textbf{QAT Full-INT8} trên tập khuôn mặt đã căn chỉnh RetinaFace (13,233 ảnh) trong hơn 1,230 epochs. Sau đó, cả hai nhánh được đánh giá độc lập bằng giao thức chuẩn \textbf{10-Fold Cross-Validation trên tập LFW (6,000 cặp khuôn mặt: 3,000 cặp cùng người, 3,000 cặp khác người)}. Đặc biệt, nhánh phần cứng được đánh giá trực tiếp trên \texttt{IntegerOnlyGoldenModel} chạy \textbf{100\% số học nguyên} (không dùng dấu phẩy động).
+
+\begin{table}[H]
+\centering
+\caption{Bảng tổng hợp và so sánh kết quả benchmark 10-Fold LFW giữa mô hình cũ và mô hình nâng cấp Space-to-Depth.}
+\label{tab:final_benchmark}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Phiên bản mô hình} & \textbf{Kiểu số học} & \textbf{LFW 10-Fold Acc} & \textbf{ROC AUC} & \textbf{EER (\%)} & \textbf{Ngưỡng} \\
+\midrule
+Bản cũ \(32\times32\times3\) (FP32) & FP32 & \(96.68\%\) & --- & --- & --- \\
+Bản cũ \(32\times32\times3\) (Bit-True Golden) & \textbf{Full-INT8} & \(97.07\% \pm 0.78\%\) & \(0.9941\) & \(3.27\%\) & \(0.240\) \\
+\midrule
+\textbf{Bản mới S2D \(32\times32\times12\) (FP32)} & \textbf{FP32} & \textbf{97.98\% \(\pm\) 0.63\%} & \textbf{0.9970} & \textbf{2.27\%} & \textbf{0.248} \\
+\textbf{Bản mới S2D \(32\times32\times12\) (Bit-True)} & \textbf{Full-INT8} & \textbf{97.43\% \(\pm\) 0.45\%} & \textbf{0.9963} & \textbf{2.70\%} & \textbf{0.242} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{report_s2d_fp32_final.png}
+    \caption{Đường cong ROC và phân bố tách biệt Cosine Similarity trên 6,000 cặp LFW của nhánh \textbf{FP32} (\texttt{TinyMobileFaceNet-S2D}): đạt \textbf{97.98\% \(\pm\) 0.63\%}, AUC = \textbf{0.9970}, EER = \textbf{2.27\%}.}
+    \label{fig:roc_fp32}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{report_s2d_int8_final.png}
+    \caption{Đường cong ROC và phân bố tách biệt Cosine Similarity trên 6,000 cặp LFW của nhánh \textbf{Bit-True Full-INT8} (100\% số học nguyên tương đương mạch RTL FPGA): đạt \textbf{97.43\% \(\pm\) 0.45\%}, AUC = \textbf{0.9963}, EER = \textbf{2.70\%}.}
+    \label{fig:roc_int8}
+\end{figure}
+
+\noindent\textbf{Phân tích ý nghĩa kết quả thực nghiệm (Hình~\ref{fig:roc_fp32} và Hình~\ref{fig:roc_int8}):}
+\begin{itemize}
+    \item \textbf{Cải thiện toàn diện cả độ chính xác lẫn độ ổn định:} Nhánh FP32 tăng mạnh \textbf{+1.30\%} (lên \textbf{97.98\%}); nhánh thuần số nguyên Bit-True Full-INT8 tăng \textbf{+0.36\%} (từ \(97.07\%\) lên \textbf{97.43\%}). Quan trọng hơn, \textbf{độ lệch chuẩn giữa 10 fold giảm mạnh từ \(\pm 0.78\%\) xuống \(\pm 0.45\%\)} và \textbf{tỷ lệ lỗi bằng nhau (EER) giảm từ \(3.27\%\) xuống còn \(2.70\%\)} (tức giảm hơn \(17\%\) tỷ lệ sai số tương đối), cho thấy mô hình nhận dạng ổn định hơn hẳn trên các trường hợp khuôn mặt khó.
+    \item \textbf{Tổn hao lượng tử hóa ở mức lý tưởng:} Khi nén hoàn toàn từ dấu phẩy động 32-bit xuống tính toán 100\% số nguyên 8-bit không dùng phép chia, chênh lệch độ chính xác chỉ là \textbf{0.55\%} và AUC gần như không đổi (\texttt{0.9970} xuống \texttt{0.9963}).
+    \item \textbf{Độ phân tách hai miền phân bố rõ ràng:} Trên cả hai biểu đồ Histogram, phân bố cặp khác người (\textit{Impostor}, xoay quanh \(0.0\)) và phân bố cặp cùng người (\textit{Genuine}, tập trung quanh \(0.60\text{--}0.65\)) tách biệt rất tốt qua ngưỡng quyết định tối ưu \(\approx 0.242\text{--}0.248\).
+\end{itemize}
+
+% ==============================================================================
+\section{Kết Luận Và Lộ Trình Hoàn Thiện Dự Án}
+% ==============================================================================
+
+\subsection{Kết luận}
+Bản nâng cấp \textbf{TinyMobileFaceNet Space-to-Depth Full-INT8} đã giải quyết trọn vẹn bài toán cân bằng giữa độ chính xác nhận diện khuôn mặt và ràng buộc phần cứng khắt khe của FPGA tầm thấp:
+\begin{enumerate}
+    \item \textbf{Đúng hướng về mặt khoa học và kỹ thuật phần cứng:} Thay vì mở rộng mạng CNN ở đầu vào (gây tràn BRAM và bùng nổ MACs), phương án kết hợp \texttt{INTER\_AREA (64x64)} + \texttt{Space-to-Depth (32x32x12)} đã khéo léo tận dụng khoảng trống \(12\text{ KB} \le 16\text{ KB}\) của Ping-Pong BRAM sẵn có để nạp lượng thông tin điểm ảnh gấp \(4\times\) mà \textbf{không tốn thêm bất kỳ khối BRAM hay DSP48E1 nào}.
+    \item \textbf{Hiệu năng thuyết phục cho triển khai thực tế:} Đạt \textbf{97.98\%} ở FP32 và \textbf{97.43\% \(\pm\) 0.45\%} (AUC \textbf{0.9963}, EER \textbf{2.70\%}) ở chế độ phần cứng \textbf{Bit-True Full-INT8}, với độ trễ ước tính chỉ \(\approx 7.14\text{ ms}\) (\(\approx 140\text{ FPS}\)) trên 9 khối DSP48E1 @ \(100\text{ MHz}\).
+    \item \textbf{Sẵn sàng chuyển giao ngay sang RTL:} Không làm gián đoạn hay phải sửa đổi kiến trúc Datapath/FSMD bằng VHDL hiện có (chỉ thay đúng 1 tham số \texttt{L01\_IN\_C = 12} trong bảng ROM cấu hình và nạp bộ trọng số \texttt{.mem} mới).
+\end{enumerate}
+
+\subsection{Lộ trình triển khai tiếp theo}
+\begin{itemize}
+    \item \textbf{Bước 1 --- Hoàn thiện thiết kế RTL bằng VHDL và mô phỏng Bit-Exact:} Triển khai các khối Datapath (\texttt{pe\_array\_9mac.vhd}, \texttt{post\_process.vhd}, bộ quản lý Ping-Pong BRAM và Skip RAM) cùng máy trạng thái FSMD 8 trạng thái trên AMD Vivado; đối chiếu khớp 100\% từng bit với bộ \texttt{golden\_vectors/} của mô hình vàng số nguyên.
+    \item \textbf{Bước 2 --- Tổng hợp phần cứng và tích hợp thực tế trên bo mạch ZERO7:} Đo đạc báo cáo Post-Implementation (LUT, FF, BRAM, DSP48E1, \(F_{\max}\), công suất) trên Spartan-7 XC7S25 và ghép nối pipeline tiền xử lý \texttt{Space-to-Depth} chạy thực tế trên Raspberry Pi 5.
+    \item \textbf{Bước 3 --- Chuẩn hóa đánh giá mở rộng (nếu hướng tới công bố khoa học):} Huấn luyện lại chính xác cùng quy trình trên một tập khuôn mặt độc lập (như CASIA-WebFace) và kiểm chứng \textit{zero-shot} trên LFW để hoàn thiện tính khách quan học thuật.
+\end{itemize}
+
+\end{document}

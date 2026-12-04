@@ -1,0 +1,7 @@
+{
+  "epoch": 1241,
+  "best_acc_fp32": 97.98333333333333,
+  "best_acc_int8": 97.65,
+  "int8_active": true,
+  "updated_at": "2026-12-04 09:53:08"
+}

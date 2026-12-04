@@ -1,0 +1,529 @@
+{
+  "model": "TinyMobileFaceNet-32-SpaceToDepth (64x64 -> 32x32x12)",
+  "author": "Nguyễn Sỹ Tuấn Anh",
+  "input_shape": [
+    1,
+    12,
+    32,
+    32
+  ],
+  "input_bytes_int8": 12288,
+  "total_weight_bytes": 217952,
+  "total_bias_vals": 2528,
+  "total_prelu_bytes": 1728,
+  "residual_stage2": {
+    "m_skip": 25491,
+    "m_branch": 23713,
+    "shift": 15
+  },
+  "residual_stage4": {
+    "m_skip": 18689,
+    "m_branch": 30109,
+    "shift": 15
+  },
+  "metrics": {
+    "best_fp32_lfw_acc": 97.98,
+    "best_fp32_std": 0.63,
+    "best_fp32_auc": 0.997,
+    "best_fp32_eer": 2.27,
+    "best_qat_int8_lfw_acc": 97.65,
+    "bit_true_int8_lfw_acc": 97.43,
+    "bit_true_int8_std": 0.45,
+    "bit_true_int8_auc": 0.9963,
+    "bit_true_int8_eer": 2.7,
+    "threshold": 0.242,
+    "epochs_trained": 1240
+  },
+  "layers": [
+    {
+      "name": "L01_stem",
+      "in_channels": 12,
+      "out_channels": 32,
+      "kernel_size": [
+        3,
+        3
+      ],
+      "stride": [
+        2,
+        2
+      ],
+      "padding": [
+        1,
+        1
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 0,
+      "weight_count": 3456,
+      "bias_offset": 0,
+      "bias_count": 32,
+      "mult_offset": 0,
+      "mult_count": 32,
+      "has_prelu": true,
+      "prelu_offset": 0,
+      "prelu_count": 32
+    },
+    {
+      "name": "L02_dw_stem_dw",
+      "in_channels": 32,
+      "out_channels": 32,
+      "kernel_size": [
+        3,
+        3
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        1,
+        1
+      ],
+      "groups": 32,
+      "shift": 16,
+      "weight_offset": 3456,
+      "weight_count": 288,
+      "bias_offset": 32,
+      "bias_count": 32,
+      "mult_offset": 32,
+      "mult_count": 32,
+      "has_prelu": true,
+      "prelu_offset": 32,
+      "prelu_count": 32
+    },
+    {
+      "name": "L03_dw_stem_pw",
+      "in_channels": 32,
+      "out_channels": 32,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 3744,
+      "weight_count": 1024,
+      "bias_offset": 64,
+      "bias_count": 32,
+      "mult_offset": 64,
+      "mult_count": 32,
+      "has_prelu": false
+    },
+    {
+      "name": "L04_s1_exp",
+      "in_channels": 32,
+      "out_channels": 64,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 4768,
+      "weight_count": 2048,
+      "bias_offset": 96,
+      "bias_count": 64,
+      "mult_offset": 96,
+      "mult_count": 64,
+      "has_prelu": true,
+      "prelu_offset": 64,
+      "prelu_count": 64
+    },
+    {
+      "name": "L05_s1_dw",
+      "in_channels": 64,
+      "out_channels": 64,
+      "kernel_size": [
+        3,
+        3
+      ],
+      "stride": [
+        2,
+        2
+      ],
+      "padding": [
+        1,
+        1
+      ],
+      "groups": 64,
+      "shift": 16,
+      "weight_offset": 6816,
+      "weight_count": 576,
+      "bias_offset": 160,
+      "bias_count": 64,
+      "mult_offset": 160,
+      "mult_count": 64,
+      "has_prelu": true,
+      "prelu_offset": 128,
+      "prelu_count": 64
+    },
+    {
+      "name": "L06_s1_pw",
+      "in_channels": 64,
+      "out_channels": 64,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 7392,
+      "weight_count": 4096,
+      "bias_offset": 224,
+      "bias_count": 64,
+      "mult_offset": 224,
+      "mult_count": 64,
+      "has_prelu": false
+    },
+    {
+      "name": "L07_s2_exp",
+      "in_channels": 64,
+      "out_channels": 128,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 11488,
+      "weight_count": 8192,
+      "bias_offset": 288,
+      "bias_count": 128,
+      "mult_offset": 288,
+      "mult_count": 128,
+      "has_prelu": true,
+      "prelu_offset": 192,
+      "prelu_count": 128
+    },
+    {
+      "name": "L08_s2_dw",
+      "in_channels": 128,
+      "out_channels": 128,
+      "kernel_size": [
+        3,
+        3
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        1,
+        1
+      ],
+      "groups": 128,
+      "shift": 16,
+      "weight_offset": 19680,
+      "weight_count": 1152,
+      "bias_offset": 416,
+      "bias_count": 128,
+      "mult_offset": 416,
+      "mult_count": 128,
+      "has_prelu": true,
+      "prelu_offset": 320,
+      "prelu_count": 128
+    },
+    {
+      "name": "L09_s2_pw",
+      "in_channels": 128,
+      "out_channels": 64,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 20832,
+      "weight_count": 8192,
+      "bias_offset": 544,
+      "bias_count": 64,
+      "mult_offset": 544,
+      "mult_count": 64,
+      "has_prelu": false
+    },
+    {
+      "name": "L10_s3_exp",
+      "in_channels": 64,
+      "out_channels": 256,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 29024,
+      "weight_count": 16384,
+      "bias_offset": 608,
+      "bias_count": 256,
+      "mult_offset": 608,
+      "mult_count": 256,
+      "has_prelu": true,
+      "prelu_offset": 448,
+      "prelu_count": 256
+    },
+    {
+      "name": "L11_s3_dw",
+      "in_channels": 256,
+      "out_channels": 256,
+      "kernel_size": [
+        3,
+        3
+      ],
+      "stride": [
+        2,
+        2
+      ],
+      "padding": [
+        1,
+        1
+      ],
+      "groups": 256,
+      "shift": 16,
+      "weight_offset": 45408,
+      "weight_count": 2304,
+      "bias_offset": 864,
+      "bias_count": 256,
+      "mult_offset": 864,
+      "mult_count": 256,
+      "has_prelu": true,
+      "prelu_offset": 704,
+      "prelu_count": 256
+    },
+    {
+      "name": "L12_s3_pw",
+      "in_channels": 256,
+      "out_channels": 128,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 47712,
+      "weight_count": 32768,
+      "bias_offset": 1120,
+      "bias_count": 128,
+      "mult_offset": 1120,
+      "mult_count": 128,
+      "has_prelu": false
+    },
+    {
+      "name": "L13_s4_exp",
+      "in_channels": 128,
+      "out_channels": 256,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 80480,
+      "weight_count": 32768,
+      "bias_offset": 1248,
+      "bias_count": 256,
+      "mult_offset": 1248,
+      "mult_count": 256,
+      "has_prelu": true,
+      "prelu_offset": 960,
+      "prelu_count": 256
+    },
+    {
+      "name": "L14_s4_dw",
+      "in_channels": 256,
+      "out_channels": 256,
+      "kernel_size": [
+        3,
+        3
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        1,
+        1
+      ],
+      "groups": 256,
+      "shift": 16,
+      "weight_offset": 113248,
+      "weight_count": 2304,
+      "bias_offset": 1504,
+      "bias_count": 256,
+      "mult_offset": 1504,
+      "mult_count": 256,
+      "has_prelu": true,
+      "prelu_offset": 1216,
+      "prelu_count": 256
+    },
+    {
+      "name": "L15_s4_pw",
+      "in_channels": 256,
+      "out_channels": 128,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 115552,
+      "weight_count": 32768,
+      "bias_offset": 1760,
+      "bias_count": 128,
+      "mult_offset": 1760,
+      "mult_count": 128,
+      "has_prelu": false
+    },
+    {
+      "name": "L16_conv_sep",
+      "in_channels": 128,
+      "out_channels": 256,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 148320,
+      "weight_count": 32768,
+      "bias_offset": 1888,
+      "bias_count": 256,
+      "mult_offset": 1888,
+      "mult_count": 256,
+      "has_prelu": true,
+      "prelu_offset": 1472,
+      "prelu_count": 256
+    },
+    {
+      "name": "L17_gdconv",
+      "in_channels": 256,
+      "out_channels": 256,
+      "kernel_size": [
+        4,
+        4
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 256,
+      "shift": 16,
+      "weight_offset": 181088,
+      "weight_count": 4096,
+      "bias_offset": 2144,
+      "bias_count": 256,
+      "mult_offset": 2144,
+      "mult_count": 256,
+      "has_prelu": false
+    },
+    {
+      "name": "L18_linear_conv",
+      "in_channels": 256,
+      "out_channels": 128,
+      "kernel_size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "groups": 1,
+      "shift": 16,
+      "weight_offset": 185184,
+      "weight_count": 32768,
+      "bias_offset": 2400,
+      "bias_count": 128,
+      "mult_offset": 2400,
+      "mult_count": 128,
+      "has_prelu": false
+    }
+  ]
+}
