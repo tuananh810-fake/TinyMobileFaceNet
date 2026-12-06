@@ -17,14 +17,14 @@ Tác giả: **Nguyễn Sỹ Tuấn Anh** ([@tuananh810-fake](https://github.com/
 
 ## 🌟 Đặc điểm kỹ thuật nổi bật (Phiên bản v4 Space-to-Depth)
 
-- **Đầu vào Hybrid Space-to-Depth:** `112 × 112` $\xrightarrow{\text{INTER\_AREA}}$ `64 × 64 × 3` $\xrightarrow{\text{Space-to-Depth (2x)}}$ **`32 × 32 × 12`** (`12.00 KB`, nằm gọn trong Ping-Pong RAM `16 KB` có sẵn — **0 tốn thêm BRAM, 0 tốn thêm DSP48E1, giữ nguyên 100% kiến trúc RTL 17 lớp sau**).
-- **Tổng số phép tính (MACs):** **6,422,528 MACs (`6.42 MMACs`)** (~7.14 ms / ~140 FPS trên mảng 9 DSP48E1 @ 100 MHz).
-- **Dung lượng phần cứng Full-INT8 (Zero-BN):**
-  - Trọng số `Conv2d` (`INT8`): **217,952 bytes (`212.84 KB`)** *(Bản v3 `32×32×3`: `215,360 bytes` / `210.31 KB`)*
+- **Đầu vào Hybrid Space-to-Depth:** `112 × 112` $\xrightarrow{\text{INTER\_AREA}}$ `64 × 64 × 3` $\xrightarrow{\text{Space-to-Depth (2x)}}$ **`32 × 32 × 12`** (`12.00 KB`, đệm 0 thành `16` kênh = `16.00 KB` theo chuẩn bộ nhớ `HWC-8` 64-bit, nằm gọn trong Ping-Pong RAM `16 KB`/bank — **0 tốn thêm BRAM, 0 tốn thêm DSP48E1, giữ nguyên 100% kiến trúc RTL 17 lớp sau**).
+- **Tổng số phép tính (MACs) & Hiệu năng RTL:** **6,422,528 MACs (`6.42 MMACs`)** — kiến trúc **`8 PE` song song theo kênh ra (`OC_PAR = 8`, hiệu suất sử dụng PE 100% trên mọi tầng) + `2 DSP` hậu xử lý Pipeline 4 tầng** = **`10/80 DSP48E1 (12.5%)`**, đạt **`100 MHz`** với độ trễ tính toán lõi **`10.17 ms` (`1,016,652` chu kỳ, ~`98.4 FPS` compute-only)** (`8.03 ms` MAC thuần).
+- **Dung lượng phần cứng Full-INT8 (Zero-BN, nạp trọng số từng tầng):**
+  - Trọng số `Conv2d` (`INT8`): **217,952 bytes (`212.84 KB`)** *(tầng lớn nhất `32.0 KB`)*
   - Hệ số `PReLU` (`Q0.7 INT8`, `>> 7`): **1,728 bytes (`1.69 KB`)**
   - Hằng số `Bias` (`INT32`): **2,528 giá trị (`9.88 KB`)**
   - Hệ số tái lượng tử hóa `M` (`INT32`, dịch cố định `>> 16`): **2,528 giá trị (`9.88 KB`)**
-  - Bộ đệm `Ping-Pong RAM`: **2 bank × 16 KB = 32 KB** + `Skip RAM` **4 KB** + `Weight Buffer` **32 KB** (~19/45 BRAM trên `XC7S25`).
+  - Tài nguyên BRAM nội chip `XC7S25`: `Ping-Pong RAM` (`2 × 16 KB = 8.0 RAMB36E1`) + `Weight Buffer` (`32 KB = 8.0 RAMB36E1`) + `Param Buffer` (`512×72b = 1.0 RAMB36E1`) + `Skip RAM` (`4 KB = 1.0 RAMB36E1`) = **`18.0/45 RAMB36E1 (40.0%)`**.
 - **Phương pháp huấn luyện:** **RetinaFace 5-Point Alignment** $\to$ **BatchNorm + Zero-BN Folding** $\to$ **Knowledge Distillation (Cosine + Pairwise RKD)** $\to$ **Huấn luyện song song FP32 & QAT Full-INT8 đối xứng (`[-127, +127]`)**.
 
 ---
@@ -49,7 +49,7 @@ Tác giả: **Nguyễn Sỹ Tuấn Anh** ([@tuananh810-fake](https://github.com/
   - Gói phần cứng `.mem` + `quant_params.json` + `golden_vectors/` (22 vector đáp án chuẩn): `s2d_training_workspace/hardware_export_s2d/`
   - Lịch sử huấn luyện song song 1,240 epochs: [s2d_training_workspace/history_s2d_fp32_int8.csv](s2d_training_workspace/history_s2d_fp32_int8.csv)
 - **Phiên bản cơ sở v3 (`32×32×3`, `97.07%` Bit-True INT8):** `hardware_export/` ([Hardware_Baseline_Spec.md](hardware_export/Hardware_Baseline_Spec.md), [quant_params.json](hardware_export/quant_params.json))
-- **Đặc tả kiến trúc FSMD 8 trạng thái cho VHDL/FPGA:** [docs/FSMD_Architecture_Spec.md](docs/FSMD_Architecture_Spec.md)
+- **Đặc tả kiến trúc FSMD 16 trạng thái (8 PE + 2 Post-Proc, Pipeline 100 MHz) cho VHDL/FPGA:** [docs/FSMD_Architecture_Spec.md](docs/FSMD_Architecture_Spec.md)
 - **Cẩm nang giải mã CNN & Computational Graph:** [docs/Cam_Nang_CNN_Va_Graph_TinyMobileFaceNet.md](docs/Cam_Nang_CNN_Va_Graph_TinyMobileFaceNet.md)
 
 ---

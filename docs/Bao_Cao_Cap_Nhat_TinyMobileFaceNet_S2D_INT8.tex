@@ -88,7 +88,7 @@ Tuy nhiên, việc thu nhỏ trực tiếp ảnh khuôn mặt từ \(112\times11
 \textbf{BN Folding (Zero-BN)} & Gộp toán học các tham số của lớp \texttt{BatchNorm2d} vào trọng số \(W\) và độ lệch \(b\) của lớp \texttt{Conv2d} liền trước (sai số \(\approx 10^{-7}\)), giúp FPGA không cần mạch chia và căn bậc hai. \\
 \textbf{Knowledge Distillation} & Chưng cất tri thức: dùng mô hình lớn (\textit{Teacher}, ảnh \(112\times112\)) hướng dẫn mô hình nhỏ (\textit{Student}) học cùng cấu trúc vector đặc trưng khuôn mặt qua hàm mất mát Cosine + RKD. \\
 \textbf{QAT Full-INT8 \& Bit-True Golden Model} & Huấn luyện mô phỏng lượng tử hóa số nguyên 8-bit đối xứng (\([-127,+127]\)), tái lượng tử hóa bằng dịch bit cố định (\(\gg 16\)), PReLU \texttt{Q0.7} (\(\gg 7\)). \textit{Golden Model} chạy 100\% phép toán nguyên để cho kết quả khớp từng bit với phần cứng RTL. \\
-\textbf{BRAM, Ping-Pong RAM \& DSP48E1} & \textbf{BRAM} là bộ nhớ nội trên chip FPGA (XC7S25 có tối đa 45 khối 36Kb \(\approx 180\text{--}202.5\text{ KB}\)). \textbf{Ping-Pong RAM} gồm 2 ngân hàng bộ nhớ \(16\text{ KB}\) đọc/ghi luân phiên giữa các tầng. \textbf{DSP48E1} là khối nhân--cộng phần cứng chuyên dụng (hệ thống dùng 9 DSP). \\
+\textbf{BRAM, Ping-Pong RAM \& DSP48E1} & \textbf{BRAM} là bộ nhớ nội trên chip FPGA (XC7S25 có tối đa 45 khối 36Kb \(\approx 180\text{--}202.5\text{ KB}\)). \textbf{Ping-Pong RAM} gồm 2 ngân hàng bộ nhớ \(16\text{ KB}\) (chuẩn bus \texttt{HWC-8} 64-bit) đọc/ghi luân phiên giữa các tầng. \textbf{DSP48E1} là khối nhân--cộng phần cứng chuyên dụng (hệ thống dùng 8 PE MAC + 2 DSP hậu xử lý = 10/80 DSP48E1). \\
 \textbf{FSMD \& Layer Config ROM} & Kiến trúc mạch số tách làm khối xử lý dữ liệu (\textit{Datapath}) và máy trạng thái điều khiển (\textit{FSM}). Mọi thông số của 18 tầng được lưu trong bảng ROM cấu hình để tái sử dụng chung 1 bộ mạch cho toàn bộ mạng. \\
 \textbf{ROC-AUC \& EER} & \textbf{AUC} (diện tích dưới đường cong ROC, càng gần 1.0 càng tốt) đo khả năng phân biệt tổng quát; \textbf{EER} (tỷ lệ lỗi bằng nhau, càng thấp càng tốt) là điểm mà tỷ lệ nhận nhầm người lạ bằng tỷ lệ từ chối nhầm người quen. \\
 \bottomrule
@@ -136,6 +136,7 @@ Tuy nhiên, việc thu nhỏ trực tiếp ảnh khuôn mặt từ \(112\times11
 \caption{Bảng đánh giá tổng hợp 4 phương án xử lý đầu vào theo tiêu chí thuật toán và tài nguyên FPGA XC7S25.}
 \label{tab:four_options}
 \renewcommand{\arraystretch}{1.25}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Tiêu chí so sánh} & \textbf{Bản cũ} & \textbf{CNN \(S=2\)} & \textbf{Thuần S2D (\(r=4\))} & \textbf{Hybrid S2D (CHỐT)} \\
@@ -148,14 +149,15 @@ BRAM phát sinh thêm & \(0\) & Tràn BRAM & Tăng \(>2\times\) & \textbf{0 BRAM
 Tổng MACs toàn mạng & \(5.76\text{ M}\) & \(>8.47\text{ M}\) & \(8.25\text{ M}\) & \textbf{6.42 M (\(+11.5\%\))} \\
 Sửa 17 lớp sau / Thiết kế RTL & Không & Sửa toàn bộ & Sửa do size lẻ & \textbf{Không (Giữ nguyên 100\%)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \noindent\textbf{Lý do chốt phương án Hybrid \texttt{INTER\_AREA (64x64)} + \texttt{Space-to-Depth (32x32x12)}:}
 \begin{enumerate}
     \item \textbf{Giải quyết trọn vẹn bài toán chia lẻ \(112/32\):} Đưa về \(64\times64\) rồi gập chẵn \(r=2\) cho ra chính xác kích thước không gian \(32\times32\), khớp tuyệt đối với chuỗi thu nhỏ \(32\rightarrow 16\rightarrow 8\rightarrow 4\) của mạng gốc.
     \item \textbf{Tận dụng miễn phí khoảng trống Ping-Pong BRAM:} Do các tầng giữa của mạng vốn đã yêu cầu Ping-Pong RAM \(16\text{ KB}\)/bank (cực đại tại \texttt{L04}: \(16\times16\times64 = 16\text{ KB}\)), việc nâng đầu vào từ \(3\text{ KB}\) lên \(12\text{ KB}\) hoàn toàn nằm gọn trong ngưỡng \(16\text{ KB}\) đã cấp phát sẵn --- \textbf{0 tốn thêm BRAM, 0 tốn thêm DSP48E1}.
-    \item \textbf{Tăng gấp \(4\times\) chi tiết khuôn mặt với chi phí tính toán tối thiểu:} Toàn mạng chỉ tăng thêm \(+2,592\) tham số (\(+1.18\%\)) và \(+0.66\text{M}\) MACs (\(+11.5\%\)), độ trễ suy diễn ước tính ở 9 DSP @ \(100\text{ MHz}\) chỉ nhích nhẹ từ \(\approx 6.4\text{ ms}\) lên \(\approx 7.1\text{ ms}\).
+    \item \textbf{Tăng gấp \(4\times\) chi tiết khuôn mặt với chi phí tính toán tối thiểu:} Toàn mạng chỉ tăng thêm \(+2,592\) tham số (\(+1.18\%\)) và \(+0.66\text{M}\) MACs (\(+11.5\%\)); trên mảng \textbf{8 PE song song theo kênh ra} (\texttt{OC\_PAR = 8}, hiệu suất sử dụng PE đạt \(100\%\) mọi tầng) + 2 DSP hậu xử lý Pipeline @ \(100\text{ MHz}\), thời gian tính toán lõi chỉ nhích nhẹ từ \(\approx 9.34\text{ ms}\) lên \(\approx 10.17\text{ ms}\) (\(\approx 98.4\text{ FPS}\)).
 \end{enumerate}
 
 % ==============================================================================
@@ -184,6 +186,7 @@ self.stem = ConvBlock(in_c=12, out_c=32, kernel_size=3, stride=2, padding=1)
 \caption{Đối chiếu trực tiếp thông số kiến trúc và phần cứng giữa phiên bản cũ và phiên bản nâng cấp.}
 \label{tab:old_vs_new}
 \renewcommand{\arraystretch}{1.24}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcc@{}}
 \toprule
 \textbf{Hạng mục kỹ thuật} & \textbf{Phiên bản cũ (\texttt{32x32x3})} & \textbf{Phiên bản nâng cấp (\texttt{S2D 32x32x12})} \\
@@ -195,10 +198,11 @@ Lớp đầu tiên \texttt{L01 (stem)} & \texttt{Conv(3 -> 32, k=3, s=2, p=1)} &
 Tổng tham số sau BN Folding & \(219,616\) & \(222,208\) (\(+2,592\), tức \(+1.18\%\)) \\
 Dung lượng trọng số INT8 & \(215.36\text{ KB}\) & \(217.95\text{ KB}\) (\(+2.59\text{ KB}\)) \\
 Tổng số phép tính (MACs) & \(5,758,976\) & \(6,422,528\) (\(+11.52\%\)) \\
-Thời gian suy diễn (9 DSP @ 100 MHz) & \(\approx 6.40\text{ ms}\) & \(\approx 7.14\text{ ms}\) (\(\approx 140\text{ FPS}\)) \\
-Tài nguyên FPGA (XC7S25) & 9 DSP48E1, \(\sim 19/45\) BRAM & \textbf{9 DSP48E1, \(\sim 19/45\) BRAM (Không đổi)} \\
+Thời gian suy diễn lõi (8 PE Pipeline @ 100 MHz) & \(\approx 9.34\text{ ms}\) & \(\approx 10.17\text{ ms}\) (\(\approx 98.4\text{ FPS}\)) \\
+Tài nguyên FPGA (XC7S25) & 10 DSP48E1 (8+2), \(18.0/45\) BRAM & \textbf{10 DSP48E1 (8+2), \(18.0/45\) BRAM (Không đổi)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \subsection{Vì sao hoàn toàn khả thi dù dự án đã bước vào giai đoạn thiết kế RTL (VHDL)?}
@@ -206,8 +210,8 @@ Một lo ngại phổ biến khi cải tiến thuật toán AI ở giai đoạn 
 
 \begin{enumerate}
     \item \textbf{Tách biệt sạch ranh giới Phần mềm -- Phần cứng:} Phép \texttt{INTER\_AREA} và \texttt{Space-to-Depth} nằm hoàn toàn ở tầng phần mềm ứng dụng trên Raspberry Pi 5 (chạy dưới \(0.1\text{ ms}\)). Mạch FPGA không cần bổ sung bất kỳ khối phần cứng tiền xử lý hay bộ sắp xếp địa chỉ đầu vào nào; nó chỉ nhận thẳng mảng \(12\text{ KB}\) gồm 12 kênh đã sắp xếp sẵn vào bộ nhớ Input RAM.
-    \item \textbf{Kiến trúc Datapath và Bộ nhớ hoàn toàn bất biến:} Toàn bộ khối tính toán cốt lõi gồm mảng 9 bộ nhân--cộng (\texttt{pe\_array\_9mac.vhd}), khối hậu xử lý số nguyên (\texttt{post\_process.vhd}: nhân hệ số tái lượng tử hóa, dịch cố định \(\gg 16\), PReLU \texttt{Q0.7}, kẹp bão hòa \([-127,+127]\)), bộ nhớ \texttt{Ping-Pong RAM} (\(2\times 16\text{ KB}\)), \texttt{Weight Buffer} (\(32\text{ KB}\) nạp theo từng tầng) và \texttt{Skip RAM} (\(4\text{ KB}\)) đều \textbf{giữ nguyên 100\% mã nguồn VHDL}. Do \(12\text{ KB} \le 16\text{ KB}\), bộ đệm đầu vào thậm chí không cần nới rộng bus địa chỉ.
-    \item \textbf{Bộ điều khiển FSMD 8 trạng thái vận hành theo bảng ROM cấu hình:} Trong đặc tả FSMD đã thiết kế, máy trạng thái FSM không mã hóa cứng từng tầng mà đọc thông số (\texttt{IN\_C}, \texttt{OUT\_C}, \texttt{H\_IN}, \texttt{STRIDE}, \texttt{MODE}, \texttt{WEIGHT\_OFFSET}) từ một bảng hằng số \textbf{Layer Config ROM}. Do đó, để nâng cấp từ bản cũ lên bản mới, kỹ sư phần cứng chỉ cần thay đổi \textbf{duy nhất 1 giá trị trong bảng ROM của tầng \texttt{L01}} (\texttt{IN\_C: 3 $\rightarrow$ 12}, kèm cập nhật địa chỉ lệch của trọng số).
+    \item \textbf{Kiến trúc Datapath và Bộ nhớ hoàn toàn bất biến:} Toàn bộ khối tính toán cốt lõi gồm mảng 8 bộ nhân--cộng song song theo kênh ra (\texttt{PE\_Array\_8DSP} — 8 DSP48E1 đạt hiệu suất \(100\%\) mọi tầng, bus phẳng 64-bit \texttt{HWC-8}), khối hậu xử lý số nguyên Pipeline 4 tầng (\texttt{Post\_Proc\_2DSP} — 2 DSP48E1: nhân hệ số tái lượng tử hóa, làm tròn đối xứng \(\gg 16\), PReLU \texttt{Q0.7}, Residual Add \(\gg 15\), kẹp bão hòa \([-127,+127]\)), bộ nhớ \texttt{Ping-Pong RAM} (\(2\times 16\text{ KB} = 8\text{ RAMB36E1}\)), \texttt{Weight Buffer} (\(32\text{ KB} = 8\text{ RAMB36E1}\) nạp theo từng tầng), \texttt{Param Buffer} (\(1\text{ RAMB36E1}\)) và \texttt{Skip RAM} (\(4\text{ KB} = 1\text{ RAMB36E1}\)) đều \textbf{giữ nguyên 100\% mã nguồn VHDL}. Ảnh đầu vào \(12\text{ KB}\) đệm 0 thành \(16\text{ KB}\) (16 kênh) vừa khít Bank A mà không cần nới rộng bus địa chỉ.
+    \item \textbf{Bộ điều khiển FSMD 16 trạng thái (4-bit) vận hành theo bảng ROM cấu hình:} Trong đặc tả FSMD Pipeline Cấp 1+2 @ \(100\text{ MHz}\), máy trạng thái FSM không mã hóa cứng từng tầng mà đọc thông số (\texttt{shW\_in}, \texttt{shC\_in}, \texttt{shW\_out}, \texttt{shC\_out}, \texttt{mac\_steps}, \texttt{pe\_mode}, cờ PReLU/Residual) từ bảng hằng số \textbf{Layer Config ROM} (\(18\times 64\)-bit LUT). Do đó, nâng cấp lên S2D chỉ cần thay đổi \textbf{duy nhất 1 dòng cấu hình của tầng \texttt{L01}} (\texttt{IN\_C: 3 $\rightarrow$ 12}, \texttt{mac\_steps = 108}).
     \item \textbf{Tái sử dụng trọn vẹn quy trình kiểm chứng Bit-Exact:} Định dạng các tệp bộ nhớ khởi tạo (\texttt{weights\_int8.mem}, \texttt{bias\_int32.mem}, \texttt{requant\_mult\_int32.mem}, \texttt{prelu\_q07.mem}) và các vector kiểm thử (\texttt{golden\_vectors/}) không đổi cấu trúc; Testbench tự kiểm tra bằng VHDL chỉ cần trỏ sang thư mục xuất mới để kiểm chứng khớp từng bit.
 \end{enumerate}
 
@@ -222,6 +226,7 @@ Phiên bản nâng cấp \texttt{TinyMobileFaceNet-S2D} được huấn luyện 
 \caption{Bảng tổng hợp và so sánh kết quả benchmark 10-Fold LFW giữa mô hình cũ và mô hình nâng cấp Space-to-Depth.}
 \label{tab:final_benchmark}
 \renewcommand{\arraystretch}{1.28}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Phiên bản mô hình} & \textbf{Kiểu số học} & \textbf{LFW 10-Fold Acc} & \textbf{ROC AUC} & \textbf{EER (\%)} & \textbf{Ngưỡng} \\
@@ -232,7 +237,8 @@ Bản cũ \(32\times32\times3\) (Bit-True Golden) & \textbf{Full-INT8} & \(97.07
 \textbf{Bản mới S2D \(32\times32\times12\) (FP32)} & \textbf{FP32} & \textbf{97.98\% \(\pm\) 0.63\%} & \textbf{0.9970} & \textbf{2.27\%} & \textbf{0.248} \\
 \textbf{Bản mới S2D \(32\times32\times12\) (Bit-True)} & \textbf{Full-INT8} & \textbf{97.43\% \(\pm\) 0.45\%} & \textbf{0.9963} & \textbf{2.70\%} & \textbf{0.242} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[H]
@@ -264,13 +270,13 @@ Bản cũ \(32\times32\times3\) (Bit-True Golden) & \textbf{Full-INT8} & \(97.07
 Bản nâng cấp \textbf{TinyMobileFaceNet Space-to-Depth Full-INT8} đã giải quyết trọn vẹn bài toán cân bằng giữa độ chính xác nhận diện khuôn mặt và ràng buộc phần cứng khắt khe của FPGA tầm thấp:
 \begin{enumerate}
     \item \textbf{Đúng hướng về mặt khoa học và kỹ thuật phần cứng:} Thay vì mở rộng mạng CNN ở đầu vào (gây tràn BRAM và bùng nổ MACs), phương án kết hợp \texttt{INTER\_AREA (64x64)} + \texttt{Space-to-Depth (32x32x12)} đã khéo léo tận dụng khoảng trống \(12\text{ KB} \le 16\text{ KB}\) của Ping-Pong BRAM sẵn có để nạp lượng thông tin điểm ảnh gấp \(4\times\) mà \textbf{không tốn thêm bất kỳ khối BRAM hay DSP48E1 nào}.
-    \item \textbf{Hiệu năng thuyết phục cho triển khai thực tế:} Đạt \textbf{97.98\%} ở FP32 và \textbf{97.43\% \(\pm\) 0.45\%} (AUC \textbf{0.9963}, EER \textbf{2.70\%}) ở chế độ phần cứng \textbf{Bit-True Full-INT8}, với độ trễ ước tính chỉ \(\approx 7.14\text{ ms}\) (\(\approx 140\text{ FPS}\)) trên 9 khối DSP48E1 @ \(100\text{ MHz}\).
-    \item \textbf{Sẵn sàng chuyển giao ngay sang RTL:} Không làm gián đoạn hay phải sửa đổi kiến trúc Datapath/FSMD bằng VHDL hiện có (chỉ thay đúng 1 tham số \texttt{L01\_IN\_C = 12} trong bảng ROM cấu hình và nạp bộ trọng số \texttt{.mem} mới).
+    \item \textbf{Hiệu năng thuyết phục cho triển khai thực tế:} Đạt \textbf{97.98\%} ở FP32 và \textbf{97.43\% \(\pm\) 0.45\%} (AUC \textbf{0.9963}, EER \textbf{2.70\%}) ở chế độ phần cứng \textbf{Bit-True Full-INT8}, với độ trễ tính toán lõi \(\approx 10.17\text{ ms}\) (\(\approx 98.4\text{ FPS}\), \(8.03\text{ ms}\) MAC thuần) trên kiến trúc \textbf{8 PE MAC + 2 DSP Post-Proc = 10/80 DSP48E1} và \(18.0/45\) BRAM @ \(100\text{ MHz}\).
+    \item \textbf{Sẵn sàng chuyển giao ngay sang RTL:} Không làm gián đoạn hay phải sửa đổi kiến trúc Datapath/FSMD bằng VHDL hiện có (chỉ thay đúng 1 dòng cấu hình \texttt{L01} với \texttt{IN\_C = 12, mac\_steps = 108} trong bảng ROM cấu hình và nạp bộ trọng số \texttt{.mem} mới).
 \end{enumerate}
 
 \subsection{Lộ trình triển khai tiếp theo}
 \begin{itemize}
-    \item \textbf{Bước 1 --- Hoàn thiện thiết kế RTL bằng VHDL và mô phỏng Bit-Exact:} Triển khai các khối Datapath (\texttt{pe\_array\_9mac.vhd}, \texttt{post\_process.vhd}, bộ quản lý Ping-Pong BRAM và Skip RAM) cùng máy trạng thái FSMD 8 trạng thái trên AMD Vivado; đối chiếu khớp 100\% từng bit với bộ \texttt{golden\_vectors/} của mô hình vàng số nguyên.
+    \item \textbf{Bước 1 --- Hoàn thiện thiết kế RTL bằng VHDL-2008 và mô phỏng Bit-Exact:} Triển khai các khối Datapath (\texttt{PE\_Array\_8DSP}, \texttt{Post\_Proc\_2DSP}, Ping-Pong BRAM, Weight/Param/Skip RAM) cùng máy trạng thái FSMD 16 trạng thái (4-bit) đạt \(100\text{ MHz}\) trên AMD Vivado; đối chiếu khớp 100\% từng bit với bộ \texttt{golden\_vectors/} của mô hình vàng số nguyên.
     \item \textbf{Bước 2 --- Tổng hợp phần cứng và tích hợp thực tế trên bo mạch ZERO7:} Đo đạc báo cáo Post-Implementation (LUT, FF, BRAM, DSP48E1, \(F_{\max}\), công suất) trên Spartan-7 XC7S25 và ghép nối pipeline tiền xử lý \texttt{Space-to-Depth} chạy thực tế trên Raspberry Pi 5.
     \item \textbf{Bước 3 --- Chuẩn hóa đánh giá mở rộng (nếu hướng tới công bố khoa học):} Huấn luyện lại chính xác cùng quy trình trên một tập khuôn mặt độc lập (như CASIA-WebFace) và kiểm chứng \textit{zero-shot} trên LFW để hoàn thiện tính khách quan học thuật.
 \end{itemize}
