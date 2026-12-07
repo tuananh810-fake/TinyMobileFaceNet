@@ -56,3 +56,10 @@ tiny_mobilefacenet_graph.pt
 tu
 s2d_training_workspace/weights_fp32/latest_s2d_fp32.pt
 s2d_training_workspace/weights_int8/latest_s2d_qat_int8.pt
+
+# Personal demo DB & HDL simulation artifacts
+face_database.pt
+sim_build/
+*.cf
+*.ghw
+*.vcd

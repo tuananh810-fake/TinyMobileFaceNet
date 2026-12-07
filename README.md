@@ -11,7 +11,7 @@
 
 Tác giả: **Nguyễn Sỹ Tuấn Anh** ([@tuananh810-fake](https://github.com/tuananh810-fake))
 
-**TinyMobileFaceNet** là một mô hình mạng nơ-ron tích chập siêu nhẹ dành cho bài toán nhận diện và xác thực khuôn mặt (Face Verification). Mô hình được kế thừa và tinh gọn trực tiếp từ kiến trúc nổi tiếng **MobileFaceNet (2018)** nhằm tối ưu hóa triệt để cho các hệ thống nhúng và bộ tăng tốc phần cứng FPGA **AMD Spartan-7 (`XC7S25`)** (Zero External DRAM, 100% Integer-Only INT8).
+**TinyMobileFaceNet** là một mô hình mạng nơ-ron tích chập siêu nhẹ dành cho bài toán nhận diện và xác thực khuôn mặt (Face Verification). Mô hình được kế thừa và tinh gọn trực tiếp từ kiến trúc nổi tiếng **MobileFaceNet (2018)** nhằm tối ưu hóa triệt để cho các hệ thống nhúng và bộ tăng tốc phần cứng FPGA **AMD Spartan-7 (`XC7S25`)** (**Zero FPGA External DDR** — nạp trọng số từng tầng qua `Weight Buffer 32 KB` từ Host Raspberry Pi 5, **100% Integer-Only INT8**).
 
 ---
 
@@ -43,14 +43,33 @@ Tác giả: **Nguyễn Sỹ Tuấn Anh** ([@tuananh810-fake](https://github.com/
   <img src="docs/report_s2d_int8_final.png" alt="Space-to-Depth Full-INT8 LFW Benchmark Report" width="92%"/>
 </p>
 
-## ⚙️ Bộ tham số phần cứng Full-INT8 & Kiến trúc RTL
+## ⚙️ Bộ tham số phần cứng Full-INT8 & Mã nguồn RTL VHDL (Đã kiểm chứng Bit-Exact)
 - **Phiên bản mới nhất v4 Space-to-Depth (`32×32×12`, `97.43%` Bit-True INT8):**
+  - Bảng tiêu chí phần cứng v4: [Hardware_Baseline_Spec_S2D.md](s2d_training_workspace/hardware_export_s2d/Hardware_Baseline_Spec_S2D.md)
   - Trọng số huấn luyện tốt nhất: `s2d_training_workspace/weights_fp32/best_s2d_fp32.pt` & `s2d_training_workspace/weights_int8/best_s2d_qat_int8.pt`
-  - Gói phần cứng `.mem` + `quant_params.json` + `golden_vectors/` (22 vector đáp án chuẩn): `s2d_training_workspace/hardware_export_s2d/`
+  - Gói phần cứng `.mem` + `quant_params.json` + `golden_vectors/` + gói đóng gói `packed_8pe/` (`64-bit HWC-8` & `72-bit Param`): `s2d_training_workspace/hardware_export_s2d/`
+  - Script đóng gói & kiểm chứng Bit-Exact Python cho 8 PE: [pack_hw_8pe_mem.py](pack_hw_8pe_mem.py)
   - Lịch sử huấn luyện song song 1,240 epochs: [s2d_training_workspace/history_s2d_fp32_int8.csv](s2d_training_workspace/history_s2d_fp32_int8.csv)
+- **Mã nguồn RTL VHDL tổng hợp được (AMD Vivado & GHDL — 10 khối chức năng):**
+  - `rtl/`: [tmfn_pkg.vhd](rtl/tmfn_pkg.vhd), [tmfn_bram_subsys.vhd](rtl/tmfn_bram_subsys.vhd), [tmfn_data_router.vhd](rtl/tmfn_data_router.vhd), [tmfn_pe_array_8dsp.vhd](rtl/tmfn_pe_array_8dsp.vhd), [tmfn_post_proc_2dsp.vhd](rtl/tmfn_post_proc_2dsp.vhd), [tmfn_agu_rom.vhd](rtl/tmfn_agu_rom.vhd), [tmfn_out_pack.vhd](rtl/tmfn_out_pack.vhd), [tmfn_controller.vhd](rtl/tmfn_controller.vhd), [tmfn_top.vhd](rtl/tmfn_top.vhd)
+  - Ràng buộc timing `100 MHz` cho Spartan-7: [constraints/xc7s25_100mhz.xdc](constraints/xc7s25_100mhz.xdc)
+  - Testbench tự kiểm tra toàn mạng 18 tầng: [tb/tb_tmfn_full.vhd](tb/tb_tmfn_full.vhd) — **đã chạy mô phỏng thành công trên GHDL: khớp `128/128` byte Embedding (`0` sai lệch, `1,016,617` chu kỳ tính toán lõi ≈ `10.17 ms` @ `100 MHz`)!**
 - **Phiên bản cơ sở v3 (`32×32×3`, `97.07%` Bit-True INT8):** `hardware_export/` ([Hardware_Baseline_Spec.md](hardware_export/Hardware_Baseline_Spec.md), [quant_params.json](hardware_export/quant_params.json))
 - **Đặc tả kiến trúc FSMD 16 trạng thái (8 PE + 2 Post-Proc, Pipeline 100 MHz) cho VHDL/FPGA:** [docs/FSMD_Architecture_Spec.md](docs/FSMD_Architecture_Spec.md)
 - **Cẩm nang giải mã CNN & Computational Graph:** [docs/Cam_Nang_CNN_Va_Graph_TinyMobileFaceNet.md](docs/Cam_Nang_CNN_Va_Graph_TinyMobileFaceNet.md)
+
+### Chạy đóng gói 8-PE & mô phỏng RTL Bit-Exact (GHDL)
+```bash
+# 1. Đóng gói dữ liệu sang chuẩn 64-bit HWC-8 / 72-bit Param và tự kiểm chứng 18 tầng bằng Python
+python pack_hw_8pe_mem.py
+
+# 2. Biên dịch & chạy mô phỏng toàn mạng 18 tầng trên GHDL (yêu cầu đường dẫn không dấu)
+ghdl -a --std=93c rtl/tmfn_pkg.vhd rtl/tmfn_bram_subsys.vhd rtl/tmfn_data_router.vhd \
+  rtl/tmfn_pe_array_8dsp.vhd rtl/tmfn_post_proc_2dsp.vhd rtl/tmfn_agu_rom.vhd \
+  rtl/tmfn_out_pack.vhd rtl/tmfn_controller.vhd rtl/tmfn_top.vhd tb/tb_tmfn_full.vhd
+ghdl -e --std=93c tb_tmfn_full
+ghdl -r --std=93c tb_tmfn_full
+```
 
 ---
 
