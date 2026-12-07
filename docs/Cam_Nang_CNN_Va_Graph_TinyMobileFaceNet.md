@@ -114,8 +114,8 @@ Bức ảnh Computational Graph nhìn dài nhưng thực chất chỉ lặp đi 
 1. **Ảnh vào $32\times 32$ và thu nhỏ $32 \rightarrow 16 \rightarrow 8 \rightarrow 4$:**
    - Phù hợp tài nguyên FPGA **Spartan-7 XC7S25** (BRAM và DSP hạn chế): ảnh $32\times 32$ chỉ tốn vài KB RAM để lưu feature map thay vì hàng trăm KB như ảnh $112\times 112$.
    - Thu nhỏ dần qua 3 lần `stride=2` (`stem`, `stage1`, `stage3`) giúp tầng đầu nhìn chi tiết nhỏ (mí mắt, cánh mũi), tầng cuối $4\times 4$ nhìn trọn bố cục cả khuôn mặt trước khi `gdconv` gộp thành vector 128 chiều.
-2. **Số kênh tăng dần $3 \rightarrow 32 \rightarrow 64 \rightarrow 128 \rightarrow 256$:**
+2. **Số kênh tăng dần $3 \rightarrow 32 \rightarrow 64 \rightarrow 128 \rightarrow 256$** *(bản v4 Space-to-Depth nâng đầu vào $12 \rightarrow 32 \rightarrow 64 \rightarrow 128 \rightarrow 256$, đệm 0 thành 16 kênh theo chuẩn bus `HWC-8` 64-bit)*:
    - Khi kích thước ảnh giảm đi $4\times$ về diện tích ($H\times W$), ta tăng số kênh lên $2\times$ để bù lại dung lượng chứa thông tin trừu tượng mà bộ nhớ BRAM vẫn giữ ở mức cực nhỏ ($\le 16\text{ KB}$ mỗi bank).
 3. **Tổng hợp toàn bộ 18 lớp Conv:**
    - `stem` (1) + `dw_stem` (2) + `stage1` (3) + `stage2` (3) + `stage3` (3) + `stage4` (3) + `conv_sep` (1) + `gdconv` (1) + `linear_conv` (1) = **18 lớp Convolution**.
-   - Tổng tham số sau gập BN: **~219,616** (trọng số Conv: ~215 KB ở INT8) và tổng phép tính: **~5.76 triệu MACs** — đủ nhẹ để chạy thời gian thực (~6.4 ms @ 100 MHz với 9 DSP).
+   - **Bản v4 Space-to-Depth (`32×32×12`, bản chốt hiện tại):** Tổng tham số sau gập BN là **222,208** (trọng số Conv `217,952 B = 212.84 KB` INT8, nạp từng tầng qua `Weight Buffer 32 KB`) và tổng phép tính **6.42 triệu MACs** — chạy thời gian thực **`10.17 ms` lõi (~98.4 FPS; `8.03 ms` MAC thuần)** trên kiến trúc **8 PE song song theo kênh ra + 2 DSP hậu xử lý (`10/80 DSP48E1`, `18.0/45 RAMB36E1`) @ 100 MHz**. *(Bản cơ sở v3 `32×32×3`: 219,616 tham số, `210.31 KB` trọng số, `5.76M MACs`, `9.34 ms` lõi trên cùng phần cứng 8 PE).*

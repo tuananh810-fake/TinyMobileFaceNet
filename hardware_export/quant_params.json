@@ -21,7 +21,8 @@
     "total_mult_bytes_int32": 10112,
     "max_single_activation_bank_bytes": 16384,
     "max_ping_pong_ram_bytes": 24576,
-    "est_latency_ms_9dsp_100mhz": 6.4
+    "est_latency_ms_8pe_100mhz_mac_only": 7.2,
+    "est_latency_ms_8pe_100mhz_core": 9.34
   },
   "metrics_10fold_lfw": {
     "fp32_acc": 96.68333333333334,

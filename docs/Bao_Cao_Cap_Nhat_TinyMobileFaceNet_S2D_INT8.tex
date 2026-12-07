@@ -196,7 +196,7 @@ Tensor đầu vào FPGA (INT8) & \(32\times32\times3\) (\(3.00\text{ KB}\)) & \(
 Lớp đầu tiên \texttt{L01 (stem)} & \texttt{Conv(3 -> 32, k=3, s=2, p=1)} & \texttt{Conv(12 -> 32, k=3, s=2, p=1)} \\
 17 lớp còn lại (\texttt{L02..L18}) & 17 lớp + 2 nhánh Residual Add & \textbf{Giữ nguyên 100\%} \\
 Tổng tham số sau BN Folding & \(219,616\) & \(222,208\) (\(+2,592\), tức \(+1.18\%\)) \\
-Dung lượng trọng số INT8 & \(215.36\text{ KB}\) & \(217.95\text{ KB}\) (\(+2.59\text{ KB}\)) \\
+Dung lượng trọng số INT8 (chuẩn 1024 B) & \(210.31\text{ KB}\) & \(212.84\text{ KB}\) (\(+2.53\text{ KB}\)) \\
 Tổng số phép tính (MACs) & \(5,758,976\) & \(6,422,528\) (\(+11.52\%\)) \\
 Thời gian suy diễn lõi (8 PE Pipeline @ 100 MHz) & \(\approx 9.34\text{ ms}\) & \(\approx 10.17\text{ ms}\) (\(\approx 98.4\text{ FPS}\)) \\
 Tài nguyên FPGA (XC7S25) & 10 DSP48E1 (8+2), \(18.0/45\) BRAM & \textbf{10 DSP48E1 (8+2), \(18.0/45\) BRAM (Không đổi)} \\

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg style="font-family:Segoe UI,Arial,sans-serif" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 740">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+  </defs>
+  <rect width="1460" height="740" fill="#FFFFFF"/>
+  <text x="730" y="30" text-anchor="middle" font-size="18.5" font-weight="700" fill="#111111">KIẾN TRÚC NỘI BỘ ĐƯỜNG ỐNG MAC 3 TẦNG (AGU → BRAM → ROUTER → PE_Array_8DSP) &amp; BIỂU ĐỒ CHU KỲ</text>
+
+  <!-- ==================== TOP: 3-STAGE PIPELINE ARCHITECTURE ==================== -->
+  <!-- Stage headers -->
+  <rect x="30" y="50" width="330" height="30" fill="#111111"/>
+  <text x="195" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">TẦNG M1: SINH ĐỊA CHỈ (&lt; 4,5 ns)</text>
+
+  <rect x="390" y="50" width="540" height="30" fill="#111111"/>
+  <text x="660" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">TẦNG M2: ĐỌC BRAM + ROUTER + NHÂN MREG (&lt; 6,8 ns)</text>
+
+  <rect x="960" y="50" width="470" height="30" fill="#111111"/>
+  <text x="1195" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">TẦNG M3: TÍCH LŨY PREG 48-BIT (&lt; 2,5 ns)</text>
+
+  <!-- Dashed stage boundary dividers -->
+  <line x1="375" y1="86" x2="375" y2="444" stroke="#111111" stroke-width="1.6" stroke-dasharray="6,4"/>
+  <line x1="945" y1="86" x2="945" y2="444" stroke="#111111" stroke-width="1.6" stroke-dasharray="6,4"/>
+
+  <!-- STAGE M1: AGU -->
+  <rect x="36" y="106" width="318" height="196" fill="#FAFAFA" stroke="#111111" stroke-width="1.8"/>
+  <text x="195" y="132" text-anchor="middle" font-size="14" font-weight="700">AGU (0 Bộ Nhân · Dịch bit HWC-8)</text>
+  <text x="195" y="158" text-anchor="middle" font-size="12">• Đọc cfg từ Layer_Config_ROM</text>
+  <text x="195" y="180" text-anchor="middle" font-size="12">• Tách step[8:0] → (kh, kw, icg, sub_ic)</text>
+  <text x="195" y="202" text-anchor="middle" font-size="12">• ih = oh·s + kh − pad; iw = ow·s + kw − pad</text>
+  <text x="195" y="224" text-anchor="middle" font-size="12">• Kiểm tra biên: is_pad = (ih&lt;0 | ih≥H | ...)</text>
+  <text x="195" y="246" text-anchor="middle" font-size="12">• act_addr = ((ih &lt;&lt; shW) + iw) &lt;&lt; shC + icg</text>
+  <text x="195" y="268" text-anchor="middle" font-size="12">• w_addr = ocg · mac_steps + step</text>
+  <text x="195" y="290" text-anchor="middle" font-size="11" font-style="italic">Ctrl vào: AGU_en · Step_clr/inc</text>
+
+  <!-- Pipe valid/pad source -->
+  <rect x="36" y="336" width="318" height="84" fill="#F3F4F6" stroke="#111111" stroke-width="1.6"/>
+  <text x="195" y="362" text-anchor="middle" font-size="13" font-weight="700">Tín hiệu đồng bộ ống MAC</text>
+  <text x="195" y="384" text-anchor="middle" font-size="12">v_m0 := AGU_en  (1 khi bước 7:, 0 khi bước 8:)</text>
+  <text x="195" y="405" text-anchor="middle" font-size="12">is_pad_0, sub_ic_0, pe_mode_0</text>
+
+  <!-- STAGE M2: Sync BRAMs + Router + MREG -->
+  <rect x="394" y="102" width="176" height="84" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="394,162 406,170 394,178" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="484" y="128" text-anchor="middle" font-size="13" font-weight="700">Ping-Pong BRAM</text>
+  <text x="484" y="148" text-anchor="middle" font-size="11.2">Sync Read (1-clk)</text>
+  <text x="484" y="168" text-anchor="middle" font-size="11" font-weight="700">Act_64b (8×INT8)</text>
+
+  <rect x="394" y="210" width="176" height="84" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="394,270 406,278 394,286" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="484" y="236" text-anchor="middle" font-size="13" font-weight="700">Weight Buffer</text>
+  <text x="484" y="256" text-anchor="middle" font-size="11.2">Sync Read (1-clk)</text>
+  <text x="484" y="276" text-anchor="middle" font-size="11" font-weight="700">Wgt_64b (8×INT8)</text>
+
+  <!-- Arrows M1 -> BRAMs -->
+  <line x1="354" y1="144" x2="392" y2="144" stroke="#111111" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="354" y1="252" x2="392" y2="252" stroke="#111111" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Pipe_Delay_Reg D1 -->
+  <rect x="394" y="336" width="176" height="84" fill="#D1D5DB" stroke="#111111" stroke-width="2"/>
+  <rect x="398" y="340" width="168" height="76" fill="none" stroke="#111111" stroke-width="0.8"/>
+  <polygon points="394,394 406,402 394,410" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="484" y="362" text-anchor="middle" font-size="12.5" font-weight="700">Delay Reg D1</text>
+  <text x="484" y="382" text-anchor="middle" font-size="11">is_pad_d1 · sub_ic_d1</text>
+  <text x="484" y="400" text-anchor="middle" font-size="11" font-weight="700">v_m1 (trễ 1 clk)</text>
+  <line x1="354" y1="378" x2="392" y2="378" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Data Router Mux -->
+  <rect x="602" y="102" width="144" height="106" fill="#FFFFFF" stroke="#111111" stroke-width="1.8"/>
+  <text x="674" y="126" text-anchor="middle" font-size="12.5" font-weight="700">Data Router Mux</text>
+  <text x="674" y="148" text-anchor="middle" font-size="10.8">• is_pad_d1='1' → 0</text>
+  <text x="674" y="168" text-anchor="middle" font-size="10.8">• Std/PW → 1B→8</text>
+  <text x="674" y="188" text-anchor="middle" font-size="10.8">• DW/GDW → 8B</text>
+  <line x1="570" y1="144" x2="600" y2="144" stroke="#111111" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M 484 336 L 484 316 L 674 316 L 674 210" fill="none" stroke="#111111" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+
+  <!-- 8x Multiplier + MREG (inside DSP48E1) -->
+  <rect x="774" y="102" width="154" height="206" fill="#D1D5DB" stroke="#111111" stroke-width="2.2"/>
+  <rect x="778" y="106" width="146" height="198" fill="none" stroke="#111111" stroke-width="0.8"/>
+  <polygon points="774,274 786,282 774,290" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="851" y="132" text-anchor="middle" font-size="13" font-weight="700">8 × Bộ nhân</text>
+  <text x="851" y="152" text-anchor="middle" font-size="13" font-weight="700">DSP48E1</text>
+  <text x="851" y="178" text-anchor="middle" font-size="12">a[0..7] × w[0..7]</text>
+  <line x1="788" y1="196" x2="914" y2="196" stroke="#111111" stroke-width="1.2"/>
+  <text x="851" y="220" text-anchor="middle" font-size="13" font-weight="700">MREG[0..7]</text>
+  <text x="851" y="242" text-anchor="middle" font-size="11.2">8 × 16-bit signed</text>
+  <text x="851" y="262" text-anchor="middle" font-size="10.8">(Thanh ghi nội DSP)</text>
+
+  <line x1="746" y1="154" x2="772" y2="154" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <line x1="570" y1="252" x2="772" y2="252" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+
+  <!-- Delay Reg D2 -->
+  <rect x="774" y="336" width="154" height="84" fill="#D1D5DB" stroke="#111111" stroke-width="2"/>
+  <rect x="778" y="340" width="146" height="76" fill="none" stroke="#111111" stroke-width="0.8"/>
+  <polygon points="774,394 786,402 774,410" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="851" y="366" text-anchor="middle" font-size="12.5" font-weight="700">Delay Reg D2</text>
+  <text x="851" y="390" text-anchor="middle" font-size="11.5" font-weight="700">v_m2 (trễ 2 clk)</text>
+  <line x1="570" y1="378" x2="772" y2="378" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- STAGE M3: 8x Accumulator PREG[0..7] -->
+  <rect x="974" y="102" width="448" height="206" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+  <text x="1198" y="130" text-anchor="middle" font-size="14" font-weight="700">8 × Bộ cộng tích lũy nội bộ DSP48E1 (0 LUT ngoài)</text>
+  <rect x="996" y="148" width="404" height="142" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="996,258 1009,266 996,274" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/>
+  <text x="1198" y="176" text-anchor="middle" font-size="14" font-weight="700">PREG[0..7] (8 × 48-bit signed, cắt lấy [31:0])</text>
+  <text x="1198" y="202" text-anchor="middle" font-size="12">• Nếu PE_clr = '1':  PREG[k] &lt;= 0 (đồng bộ CLK)</text>
+  <text x="1198" y="226" text-anchor="middle" font-size="12" font-weight="700">• Nếu PE_en = '1' và v_m2 = '1':  PREG[k] &lt;= PREG[k] + MREG[k]</text>
+  <text x="1198" y="250" text-anchor="middle" font-size="11.5">• Nếu v_m2 = '0' (2 nhịp khởi động): Giữ nguyên PREG (không cộng rác!)</text>
+  <text x="1198" y="274" text-anchor="middle" font-size="11" font-style="italic">Độ trễ nội bộ MREG → PREG trong DSP48E1: &lt; 2,5 ns</text>
+
+  <line x1="928" y1="205" x2="972" y2="205" stroke="#111111" stroke-width="2.6" marker-end="url(#arr)"/>
+  <path d="M 928 378 L 1198 378 L 1198 310" fill="none" stroke="#111111" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+  <text x="1080" y="368" text-anchor="middle" font-size="11.5" font-weight="700">Enable cộng: v_m2 = '1'</text>
+
+  <!-- ==================== BOTTOM: EXACT CYCLE TIMING DIAGRAM (N = 9 MACs -> N+2 = 11 Cycles) ==================== -->
+  <rect x="30" y="462" width="1400" height="256" fill="#FAFAFA" stroke="#111111" stroke-width="1.8"/>
+  <text x="730" y="486" text-anchor="middle" font-size="14.5" font-weight="700">KIỂM CHỨNG BIỂU ĐỒ CHU KỲ (VÍ DỤ TẦNG DW 3×3: N = 9 BƯỚC MAC → TỔNG ĐÚNG N + 2 = 11 CHU KỲ)</text>
+
+  <!-- Table grid for cycles C0..C10 -->
+  <g transform="translate(46, 500)" font-size="11.5">
+    <!-- Header row -->
+    <rect x="0" y="0" width="210" height="28" fill="#111111" stroke="#111111"/>
+    <text x="105" y="18" text-anchor="middle" font-weight="700" fill="#FFFFFF">Tầng ống / Trạng thái</text>
+    <!-- 6 RUN columns (210..840) + 2 FLUSH columns (840..1102, 1102..1365) -->
+    <rect x="210" y="0" width="630" height="28" fill="#E5E7EB" stroke="#111111"/>
+    <rect x="840" y="0" width="262" height="28" fill="#D1D5DB" stroke="#111111"/>
+    <rect x="1102" y="0" width="263" height="28" fill="#D1D5DB" stroke="#111111"/>
+    <!-- Column texts -->
+    <text x="262" y="18" text-anchor="middle" font-weight="700">C0 (step=0)</text>
+    <text x="367" y="18" text-anchor="middle" font-weight="700">C1 (step=1)</text>
+    <text x="472" y="18" text-anchor="middle" font-weight="700">C2 (step=2)</text>
+    <text x="577" y="18" text-anchor="middle" font-weight="700">...</text>
+    <text x="682" y="18" text-anchor="middle" font-weight="700">C7 (step=7)</text>
+    <text x="787" y="18" text-anchor="middle" font-weight="700">C8 (step=8)</text>
+    <text x="971" y="18" text-anchor="middle" font-weight="700">C9 (MAC_FLUSH · f=0)</text>
+    <text x="1233" y="18" text-anchor="middle" font-weight="700">C10 (MAC_FLUSH · f=1)</text>
+
+    <!-- Row 1: FSM State -->
+    <rect x="0" y="28" width="210" height="32" fill="#F3F4F6" stroke="#111111"/>
+    <text x="105" y="49" text-anchor="middle" font-weight="700">Trạng thái FSM</text>
+    <rect x="210" y="28" width="630" height="32" fill="#FFFFFF" stroke="#111111"/>
+    <text x="525" y="49" text-anchor="middle" font-weight="700">7: S_MAC_RUN ("0110") · AGU_en='1', Mac_done='1' tại C8</text>
+    <rect x="840" y="28" width="525" height="32" fill="#E5E7EB" stroke="#111111"/>
+    <text x="1102" y="49" text-anchor="middle" font-weight="700">8: S_MAC_FLUSH ("0111") · AGU_en='0', Flush2_done='1' tại C10</text>
+
+    <!-- Row 2: M1 AGU -->
+    <rect x="0" y="60" width="210" height="34" fill="#F3F4F6" stroke="#111111"/>
+    <text x="105" y="81" text-anchor="middle" font-weight="700">Tầng M1 (AGU → BRAM)</text>
+    <rect x="210" y="60" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="262" y="81" text-anchor="middle">Addr[0] (v=1)</text>
+    <rect x="315" y="60" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="367" y="81" text-anchor="middle">Addr[1] (v=1)</text>
+    <rect x="420" y="60" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="472" y="81" text-anchor="middle">Addr[2] (v=1)</text>
+    <rect x="525" y="60" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="577" y="81" text-anchor="middle">...</text>
+    <rect x="630" y="60" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="682" y="81" text-anchor="middle">Addr[7] (v=1)</text>
+    <rect x="735" y="60" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="787" y="81" text-anchor="middle" font-weight="700">Addr[8] (v=1)</text>
+    <rect x="840" y="60" width="262" height="34" fill="#F3F4F6" stroke="#111111"/><text x="971" y="81" text-anchor="middle" font-style="italic">Nghỉ (v_m0 = 0)</text>
+    <rect x="1102" y="60" width="263" height="34" fill="#F3F4F6" stroke="#111111"/><text x="1233" y="81" text-anchor="middle" font-style="italic">Nghỉ (v_m0 = 0)</text>
+
+    <!-- Row 3: M2 BRAM -> MREG -->
+    <rect x="0" y="94" width="210" height="34" fill="#F3F4F6" stroke="#111111"/>
+    <text x="105" y="115" text-anchor="middle" font-weight="700">Tầng M2 (BRAM → MREG)</text>
+    <rect x="210" y="94" width="105" height="34" fill="#F3F4F6" stroke="#111111"/><text x="262" y="115" text-anchor="middle" font-style="italic">Rỗng (v_m1=0)</text>
+    <rect x="315" y="94" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="367" y="115" text-anchor="middle">Prod[0]</text>
+    <rect x="420" y="94" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="472" y="115" text-anchor="middle">Prod[1]</text>
+    <rect x="525" y="94" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="577" y="115" text-anchor="middle">...</text>
+    <rect x="630" y="94" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="682" y="115" text-anchor="middle">Prod[6]</text>
+    <rect x="735" y="94" width="105" height="34" fill="#FFFFFF" stroke="#111111"/><text x="787" y="115" text-anchor="middle">Prod[7]</text>
+    <rect x="840" y="94" width="262" height="34" fill="#E5E7EB" stroke="#111111"/><text x="971" y="115" text-anchor="middle" font-weight="700">Prod[8] (tích cuối chốt MREG)</text>
+    <rect x="1102" y="94" width="263" height="34" fill="#F3F4F6" stroke="#111111"/><text x="1233" y="115" text-anchor="middle" font-style="italic">Rỗng (v_m1 = 0)</text>
+
+    <!-- Row 4: M3 PREG += MREG -->
+    <rect x="0" y="128" width="210" height="36" fill="#F3F4F6" stroke="#111111"/>
+    <text x="105" y="150" text-anchor="middle" font-weight="700">Tầng M3 (PREG += MREG)</text>
+    <rect x="210" y="128" width="210" height="36" fill="#F3F4F6" stroke="#111111"/><text x="315" y="150" text-anchor="middle" font-style="italic">v_m2 = 0 (Giữ 0, không cộng rác!)</text>
+    <rect x="420" y="128" width="105" height="36" fill="#FFFFFF" stroke="#111111"/><text x="472" y="150" text-anchor="middle">+ Prod[0]</text>
+    <rect x="525" y="128" width="105" height="36" fill="#FFFFFF" stroke="#111111"/><text x="577" y="150" text-anchor="middle">...</text>
+    <rect x="630" y="128" width="105" height="36" fill="#FFFFFF" stroke="#111111"/><text x="682" y="150" text-anchor="middle">+ Prod[5]</text>
+    <rect x="735" y="128" width="105" height="36" fill="#FFFFFF" stroke="#111111"/><text x="787" y="150" text-anchor="middle">+ Prod[6]</text>
+    <rect x="840" y="128" width="262" height="36" fill="#E5E7EB" stroke="#111111"/><text x="971" y="150" text-anchor="middle">+ Prod[7]</text>
+    <rect x="1102" y="128" width="263" height="36" fill="#D1D5DB" stroke="#111111" stroke-width="2"/><text x="1233" y="150" text-anchor="middle" font-weight="700">+ Prod[8] (Đủ Σ 0..8 → Sang Post!)</text>
+  </g>
+  <text x="730" y="698" text-anchor="middle" font-size="12" font-weight="700">Kiểm chứng: Cộng đúng 9 phần tử Prod[0..8], không lệch chu kỳ (0 off-by-one), mọi tầng &lt; 6,8 ns.</text>
+</svg>

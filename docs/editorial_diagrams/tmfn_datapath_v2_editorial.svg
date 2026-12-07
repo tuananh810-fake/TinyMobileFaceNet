@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" width="1160" height="660" role="img" aria-labelledby="tmfn-dp-title tmfn-dp-desc" id="tmfn_datapath_v2_editorial-root">
+        <title id="tmfn-dp-title">TinyMobileFaceNet-S2D Datapath V2 (8 PE + 2 Post-Proc = 10 DSP48E1)</title>
+        <desc id="tmfn-dp-desc">Pipeline Level 1+2 Datapath for TinyMobileFaceNet-S2D on Spartan-7 XC7S25 at 100 MHz with 18.0 RAMB36E1, PE_Array_8DSP, Post_Proc_2DSP, 0-multiplier AGU, and 16-state FSM.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #tmfn_datapath_v2_editorial-root { --canvas: #f5f5f5;
+      --paper: #ffffff;
+      --ink: #2d3142;
+      --ink-secondary: #4f5d75;
+      --ink-muted: #5a6580;
+      --accent: #bf4520;
+      --link: #2e5aa8;
+      --font-serif: 'Cambria', 'Times New Roman', serif;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; }
+      #tmfn_datapath_v2_editorial-root { color: var(--ink); font-family: var(--font-sans); }
+      #tmfn_datapath_v2_editorial-root .diagram-wrap { width: 100%; }</style>
+          <marker id="tmfn_datapath_v2_editorial-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 8 4 L 0 7 z" fill="#4f5d75"/>
+          </marker>
+          <marker id="tmfn_datapath_v2_editorial-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 8 4 L 0 7 z" fill="#bf4520"/>
+          </marker>
+          <marker id="tmfn_datapath_v2_editorial-arrow-link" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 8 4 L 0 7 z" fill="#2e5aa8"/>
+          </marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ==================== ZONES (z-order 1) ==================== -->
+        <!-- Zone 1: Memory Subsystem -->
+        <rect x="40" y="48" width="1068" height="128" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.12"/>
+        <rect x="228" y="52" width="320" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="388" y="62" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SYNC 1-CLK BRAM · 18.0/45 RAMB36E1 · NO RST</text>
+
+        <!-- Zone 2: 10-DSP Compute Pipeline -->
+        <rect x="40" y="216" width="1068" height="160" rx="8" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" stroke-dasharray="4,3" fill-opacity="0.03" stroke-opacity="0.22"/>
+        <rect x="192" y="220" width="284" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="334" y="230" fill="#bf4520" font-size="7.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PIPELINE CORE · 8 PE + 2 POST (10 DSP)</text>
+
+        <!-- Zone 3: AGU & 16-State Controller -->
+        <rect x="40" y="424" width="1068" height="128" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.12"/>
+        <rect x="692" y="428" width="324" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="854" y="438" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">0-MULTIPLIER AGU (M1) · 16-STATE CONTROLLER</text>
+
+        <!-- ==================== ARROWS (z-order 2) ==================== -->
+        <!-- 1) Ping/Pong BRAM -> Data Router -->
+        <line x1="172" y1="156" x2="172" y2="252" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tmfn_datapath_v2_editorial-arrow)"/>
+        <rect x="180" y="192" width="76" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="218" y="202" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ACT_64B</text>
+
+        <!-- 2) Weight Buffer -> PE_Array_8DSP -->
+        <line x1="496" y1="156" x2="496" y2="252" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tmfn_datapath_v2_editorial-arrow)"/>
+        <rect x="504" y="192" width="76" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="542" y="202" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WGT_64B</text>
+
+        <!-- 3) Param & Skip BRAM -> Post_Proc_2DSP -->
+        <line x1="828" y1="156" x2="828" y2="252" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tmfn_datapath_v2_editorial-arrow)"/>
+        <rect x="836" y="192" width="88" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="880" y="202" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PRM72+SKIP</text>
+
+        <!-- 4) Primary Compute Flow (accent) -->
+        <line x1="276" y1="304" x2="328" y2="304" stroke="#bf4520" stroke-width="1.4" marker-end="url(#tmfn_datapath_v2_editorial-arrow-accent)"/>
+        <rect x="280" y="280" width="44" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="302" y="290" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">8xINT8</text>
+
+        <line x1="564" y1="304" x2="612" y2="304" stroke="#bf4520" stroke-width="1.4" marker-end="url(#tmfn_datapath_v2_editorial-arrow-accent)"/>
+        <rect x="566" y="280" width="44" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="588" y="290" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PREG32</text>
+
+        <line x1="856" y1="304" x2="904" y2="304" stroke="#bf4520" stroke-width="1.4" marker-end="url(#tmfn_datapath_v2_editorial-arrow-accent)"/>
+        <rect x="858" y="280" width="44" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="880" y="290" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">Q_OUT</text>
+
+        <!-- 5) Pack & Emb_Buf -> Skip BRAM -->
+        <line x1="1000" y1="252" x2="1000" y2="156" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#tmfn_datapath_v2_editorial-arrow-link)"/>
+        <rect x="1008" y="192" width="68" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="1042" y="202" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SKIP_64B</text>
+
+        <!-- 6) Pack & Emb_Buf -> Ping-Pong BRAM feedback -->
+        <path d="M 1092,304 H 1128 Q 1136,304 1136,296 V 32 Q 1136,24 1128,24 H 212 Q 204,24 204,32 V 76"
+              fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#tmfn_datapath_v2_editorial-arrow-link)"/>
+        <rect x="572" y="4" width="164" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="654" y="14" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PACK_64B → BANK[~SEL]</text>
+
+        <!-- 7) AGU -> Data Router -->
+        <line x1="172" y1="456" x2="172" y2="360" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#tmfn_datapath_v2_editorial-arrow)"/>
+        <rect x="180" y="396" width="84" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="222" y="406" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">IS_PAD/MODE</text>
+
+        <!-- 8) AGU -> PE_Array_8DSP -->
+        <line x1="452" y1="456" x2="452" y2="360" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#tmfn_datapath_v2_editorial-arrow)"/>
+        <rect x="460" y="396" width="84" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="502" y="406" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADDR &amp; CTRL</text>
+
+        <!-- 9) AGU -> Controller FSM -->
+        <line x1="564" y1="496" x2="612" y2="496" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#tmfn_datapath_v2_editorial-arrow-link)"/>
+        <rect x="566" y="472" width="44" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="588" y="482" fill="#2e5aa8" font-size="7.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">6 FLAGS</text>
+
+        <!-- ==================== NODES (z-order 3) ==================== -->
+        <!-- Node 1: Ping-Pong BRAM -->
+        <rect x="64" y="76" width="260" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="64" y="76" width="260" height="80" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="76" y="84" width="68" height="14" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="110" y="94" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">8 RAMB36</text>
+        <text x="76" y="118" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">1. Ping-Pong BRAM (Bank A/B)</text>
+        <text x="76" y="136" fill="#4f5d75" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">2×16 KB · HWC-8 64b · Img_sel + Valid</text>
+
+        <!-- Node 2: Weight Buffer -->
+        <rect x="420" y="76" width="260" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="420" y="76" width="260" height="80" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="432" y="84" width="68" height="14" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="466" y="94" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">8 RAMB36</text>
+        <text x="432" y="118" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">2. Weight Buffer (Per-Layer)</text>
+        <text x="432" y="136" fill="#4f5d75" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">4096×64b = 32 KB · w_wr_clr &lt;= Cfg_ld</text>
+
+        <!-- Node 3-4: Param & Skip BRAM -->
+        <rect x="808" y="76" width="284" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="808" y="76" width="284" height="80" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="820" y="84" width="68" height="14" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="854" y="94" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">2 RAMB36</text>
+        <text x="820" y="118" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">3–4. Param &amp; Skip BRAM</text>
+        <text x="820" y="136" fill="#4f5d75" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">512×72b Bias|M|α · 512×64b Res L06/L12</text>
+
+        <!-- Node 5: Data Router & Delay -->
+        <rect x="64" y="252" width="212" height="108" rx="6" fill="#f5f5f5"/>
+        <rect x="64" y="252" width="212" height="108" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="76" y="260" width="68" height="14" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="110" y="270" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STAGE M2</text>
+        <text x="76" y="294" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">5. Data Router &amp; Delay</text>
+        <text x="76" y="314" fill="#4f5d75" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">Zero-Pad | 1B→8 | 8B (≈1.2ns)</text>
+        <text x="76" y="332" fill="#5a6580" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">Pipe_Delay_Reg: v_m1 → v_m2</text>
+        <text x="76" y="348" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">1-bit pe_mode · 0 LineBuf</text>
+
+        <!-- Node 6: PE_Array_8DSP (FOCAL #1 — Coral) -->
+        <rect x="328" y="252" width="236" height="108" rx="6" fill="#f5f5f5"/>
+        <rect x="328" y="252" width="236" height="108" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.4" fill-opacity="0.08"/>
+        <rect x="340" y="260" width="88" height="14" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.55"/>
+        <text x="384" y="270" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">8 DSP · M2–M3</text>
+        <text x="340" y="294" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">6. PE_Array_8DSP (MAC)</text>
+        <text x="340" y="314" fill="#2d3142" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">MREG (&lt;6.8ns) → PREG (&lt;2.5ns)</text>
+        <text x="340" y="332" fill="#2d3142" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">1 clk/MAC · N+2 clk · 0 LUT add</text>
+        <text x="340" y="348" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">OC_PAR=8 · 100% Util mọi tầng</text>
+
+        <!-- Node 7: Post_Proc_2DSP (FOCAL #2 — Coral) -->
+        <rect x="612" y="252" width="244" height="108" rx="6" fill="#f5f5f5"/>
+        <rect x="612" y="252" width="244" height="108" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.4" fill-opacity="0.08"/>
+        <rect x="624" y="260" width="88" height="14" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.55"/>
+        <text x="668" y="270" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">2 DSP · P1–P4</text>
+        <text x="624" y="294" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">7. Post_Proc_2DSP (4-Stage)</text>
+        <text x="624" y="314" fill="#2d3142" font-size="8.6" font-family="'Geist Mono', ui-monospace, monospace">P1(R1)→P2(DSP9∥LUT)→P3(DSP10)→P4</text>
+        <text x="624" y="332" fill="#2d3142" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">SymRound16 · PReLU/Res · Clamp</text>
+        <text x="624" y="348" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">P3 ≈7.5–8.5ns · 8+3=11 clk</text>
+
+        <!-- Node 9: Pack & Emb_Buf -->
+        <rect x="904" y="252" width="188" height="108" rx="6" fill="#f5f5f5"/>
+        <rect x="904" y="252" width="188" height="108" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="916" y="260" width="80" height="14" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="956" y="270" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">P4 · OUTPUT</text>
+        <text x="916" y="294" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">9. Pack &amp; Emb_Buf</text>
+        <text x="916" y="314" fill="#4f5d75" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">Out_Pack_Reg: 8×8b → 64b</text>
+        <text x="916" y="332" fill="#5a6580" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">Skip_RAM (L06 &amp; L12)</text>
+        <text x="916" y="348" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">128B LUTRAM (Emb_Addr_i)</text>
+
+        <!-- Node 8: AGU & Layer_Config_ROM -->
+        <rect x="64" y="456" width="500" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="64" y="456" width="500" height="80" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.09"/>
+        <rect x="76" y="464" width="76" height="14" rx="2" fill="none" stroke="#5a6580" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="114" y="474" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">M1 · 0 DSP</text>
+        <text x="76" y="498" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">8. AGU &amp; Layer_Config_ROM (18×64-bit LUT)</text>
+        <text x="76" y="518" fill="#4f5d75" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">HWC-8 bit-shift addr · w_addr resets per (oh,ow) · step / lane / flush</text>
+
+        <!-- Node 10: Comparators & Controller FSM -->
+        <rect x="612" y="456" width="480" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="612" y="456" width="480" height="80" rx="6" fill="#ffffff" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="624" y="464" width="96" height="14" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="672" y="474" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">16 STATES · 2-FF</text>
+        <text x="624" y="498" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">10. 6× Comparators ↔ Controller FSM (4-bit)</text>
+        <text x="624" y="518" fill="#4f5d75" font-size="8.8" font-family="'Geist Mono', ui-monospace, monospace">Mac/Flush2/Post/Flush3/Layer/All_done · 2-FF Sync + Load_Done_rise</text>
+
+        <!-- ==================== BOTTOM LEGEND STRIP ==================== -->
+        <line x1="40" y1="584" x2="1108" y2="584" stroke="#2d3142" stroke-width="1" stroke-opacity="0.14"/>
+
+        <rect x="44" y="604" width="16" height="12" rx="3" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="68" y="614" fill="#2d3142" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Khối Pipeline lõi (8+2 = 10 DSP48E1)</text>
+
+        <rect x="308" y="604" width="16" height="12" rx="3" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="332" y="614" fill="#4f5d75" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Sync BRAM 1-clk (18,0 RAMB36E1)</text>
+
+        <line x1="548" y1="610" x2="576" y2="610" stroke="#bf4520" stroke-width="1.4" marker-end="url(#tmfn_datapath_v2_editorial-arrow-accent)"/>
+        <text x="584" y="614" fill="#4f5d75" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Luồng tính toán chính</text>
+
+        <line x1="736" y1="610" x2="764" y2="610" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#tmfn_datapath_v2_editorial-arrow-link)"/>
+        <text x="772" y="614" fill="#4f5d75" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Hồi tiếp BRAM/Skip</text>
+
+        <line x1="912" y1="610" x2="940" y2="610" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#tmfn_datapath_v2_editorial-arrow)"/>
+        <text x="948" y="614" fill="#4f5d75" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Địa chỉ &amp; Điều khiển</text>
+      </svg>

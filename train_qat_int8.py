@@ -676,7 +676,7 @@ def export_hardware_package(golden_model, sample_img_path, export_dir, metrics):
             "total_mult_bytes_int32": int(all_m_np.size * 4),
             "max_single_activation_bank_bytes": max_single_bank,
             "max_ping_pong_ram_bytes": max_pingpong,
-            "est_latency_ms_9dsp_100mhz": round(total_macs / (9.0 * 100e6) * 1000.0, 2),
+            "est_latency_ms_8pe_100mhz_mac_only": round(total_macs / (8.0 * 100e6) * 1000.0, 2),
         },
         "metrics_10fold_lfw": metrics,
         "layers": layer_meta,
@@ -705,7 +705,7 @@ def export_hardware_package(golden_model, sample_img_path, export_dir, metrics):
     md.append("| Tiêu chí phần cứng | Giá trị chính xác | Ghi chú thiết kế Datapath |")
     md.append("| :--- | :---: | :--- |")
     md.append(f"| Tổng số tầng tích chập | **18 tầng `Conv2d`** | 0 tầng BatchNorm (đã gập hoàn toàn) |")
-    md.append(f"| **Tổng số phép tính (MACs)** | **{total_macs:,}** (`{total_macs/1e6:.3f} MMACs`) | Mảng 9 DSP @ 100 MHz $\\approx$ **{total_macs/(9*100e6)*1000:.2f} ms** (~{int(9*100e6/total_macs)} FPS) |")
+    md.append(f"| **Tổng số phép tính (MACs)** | **{total_macs:,}** (`{total_macs/1e6:.3f} MMACs`) | Mảng 8 PE (10 DSP48E1) @ 100 MHz $\\approx$ **{total_macs/(8*100e6)*1000:.2f} ms** MAC thuần |")
     md.append(f"| Trọng số `Conv2d` (`weights_int8.mem`) | **{all_w_np.size:,} B (`{all_w_np.size/1024:.2f} KB`)** | `INT8` đối xứng `[-127, +127]` |")
     md.append(f"| Trọng số `PReLU` (`prelu_q07.mem`) | **{all_p_np.size:,} B (`{all_p_np.size/1024:.2f} KB`)** | `INT8` fixed-point `Q0.7` (`>> 7`) |")
     md.append(f"| Hằng số `Bias` (`bias_int32.mem`) | **{all_b_np.size:,} giá trị (`{all_b_np.size*4/1024:.2f} KB`)** | `INT32` cộng trực tiếp vào thanh ghi Accumulator |")

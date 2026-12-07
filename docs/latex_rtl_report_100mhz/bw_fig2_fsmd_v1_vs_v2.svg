@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1120">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+  </defs>
+  <rect width="1680" height="1120" fill="#FFFFFF"/>
+  <text x="840" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#111111">SO SÁNH TRỰC TIẾP BIỂU ĐỒ FSMD: BẢN V1 (0-PIPELINE · ~55 MHz) VS. BẢN V2 (PIPELINE CẤP 1+2 · 100 MHz)</text>
+
+  <!-- ==================== LEFT PANEL: V1 (0-PIPELINE, 2 clk/MAC) ==================== -->
+  <rect x="24" y="48" width="796" height="1016" fill="#FAFAFA" stroke="#111111" stroke-width="1.8"/>
+  <rect x="24" y="48" width="796" height="38" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <text x="422" y="72" text-anchor="middle" font-size="15.5" font-weight="700" fill="#111111">A. FSMD V1 BAN ĐẦU — 0-PIPELINE (2 chu kỳ/MAC · Chưa bù trễ BRAM)</text>
+
+  <line x1="440" y1="92" x2="440" y2="114" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="450" y="106" font-size="12" font-weight="700" fill="#111111">RST='1'</text>
+
+  <!-- 1..6 compact -->
+  <text x="236" y="136" text-anchor="end" font-size="13" font-weight="700">1:</text>
+  <rect x="246" y="116" width="388" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="136" text-anchor="middle" font-size="12">Clear regs; Done_o := '0'; Load_Req_o := '0';</text>
+  <line x1="440" y1="146" x2="440" y2="164" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="330" y="188" text-anchor="end" font-size="13" font-weight="700">2:</text>
+  <polygon points="440,166 544,185 440,204 336,185" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="189" text-anchor="middle" font-size="12" font-weight="700">Start_i = '1' ?</text>
+  <path d="M 544 185 L 594 185 L 594 155 L 443 155" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="554" y="179" font-size="11" font-weight="700">F</text>
+  <line x1="440" y1="204" x2="440" y2="220" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="449" y="216" font-size="11" font-weight="700">T</text>
+
+  <text x="236" y="241" text-anchor="end" font-size="13" font-weight="700">3:</text>
+  <rect x="246" y="222" width="388" height="28" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="240" text-anchor="middle" font-size="12">Layer_idx := 0;  Bank_sel := '0';</text>
+  <line x1="440" y1="250" x2="440" y2="268" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="236" y="290" text-anchor="end" font-size="13" font-weight="700">4:</text>
+  <rect x="246" y="270" width="388" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="290" text-anchor="middle" font-size="12">cfg := ROM[Layer_idx];  Coord := 0;  Load_Req_o := '1';</text>
+  <line x1="440" y1="300" x2="440" y2="318" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="314" y="343" text-anchor="end" font-size="13" font-weight="700">5:</text>
+  <polygon points="440,320 562,339 440,358 318,339" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="343" text-anchor="middle" font-size="12" font-weight="700">Load_Done_i = '1' ?</text>
+  <path d="M 562 339 L 610 339 L 610 309 L 443 309" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="572" y="333" font-size="11" font-weight="700">F</text>
+  <line x1="440" y1="358" x2="440" y2="376" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="449" y="371" font-size="11" font-weight="700">T</text>
+
+  <text x="236" y="397" text-anchor="end" font-size="13" font-weight="700">6:</text>
+  <rect x="246" y="378" width="388" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="398" text-anchor="middle" font-size="12">Load_Req_o := '0';  PREG[0..7] := 0;  step := 0;  lane := 0;</text>
+  <line x1="440" y1="408" x2="440" y2="432" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Highlight Box around Steps 7..10 in V1 (THE BOTTLENECK ZONE!) -->
+  <rect x="172" y="424" width="632" height="278" fill="#F3F4F6" stroke="#111111" stroke-width="1.6" stroke-dasharray="6,4"/>
+  <text x="794" y="442" text-anchor="end" font-size="11.5" font-weight="700" fill="#111111">VÙNG NGHẼN V1 (2 clk/MAC · Không Pipeline)</text>
+
+  <text x="218" y="471" text-anchor="end" font-size="13" font-weight="700">7:</text>
+  <rect x="226" y="446" width="428" height="40" fill="#FFFFFF" stroke="#111111" stroke-width="1.7"/>
+  <text x="440" y="463" text-anchor="middle" font-size="12" font-weight="600">PREG[0..7] += Router(Act_64b) × Wgt_64b;  step++;</text>
+  <text x="440" y="479" text-anchor="middle" font-size="10.8" fill="#444444">(Tổ hợp 1 nhịp ~10–11 ns · Chưa bù trễ đọc BRAM 1 nhịp)</text>
+  <line x1="440" y1="486" x2="440" y2="504" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="312" y="544" text-anchor="end" font-size="13" font-weight="700">8:</text>
+  <polygon points="440,506 560,526 440,546 320,526" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="530" text-anchor="middle" font-size="12" font-weight="700">step = mac_steps ?</text>
+  <path d="M 320 526 L 194 526 L 194 436 L 437 436" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="300" y="520" font-size="11" font-weight="700">F</text>
+  <text x="572" y="530" font-size="11" font-style="italic" fill="#222222">← Tốn thêm 1 nhịp kiểm tra!</text>
+  <line x1="440" y1="546" x2="440" y2="566" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="449" y="560" font-size="11" font-weight="700">T</text>
+
+  <text x="218" y="592" text-anchor="end" font-size="13" font-weight="700">9:</text>
+  <rect x="226" y="568" width="428" height="42" fill="#FFFFFF" stroke="#111111" stroke-width="1.7"/>
+  <text x="440" y="586" text-anchor="middle" font-size="12" font-weight="600">Pack[lane] := Post_2DSP(PREG[lane]+Bias, M, α, Skip); lane++;</text>
+  <text x="440" y="602" text-anchor="middle" font-size="10.8" font-weight="700" fill="#111111">(Đường găng tổ hợp 2 DSP nối tiếp ~16–19 ns ⇒ TRƯỢT 100 MHz!)</text>
+  <line x1="440" y1="610" x2="440" y2="628" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="330" y="668" text-anchor="end" font-size="13" font-weight="700">10:</text>
+  <polygon points="440,630 544,650 440,670 336,650" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="654" text-anchor="middle" font-size="12" font-weight="700">lane = 8 ?</text>
+  <path d="M 336 650 L 194 650 L 194 557 L 437 557" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="316" y="644" font-size="11" font-weight="700">F</text>
+  <text x="558" y="654" font-size="11" font-style="italic" fill="#222222">← 2 nhịp/lane (~16 clk)</text>
+  <line x1="440" y1="670" x2="440" y2="710" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="449" y="692" font-size="11" font-weight="700">T</text>
+
+  <!-- 11..16 V1 -->
+  <text x="218" y="736" text-anchor="end" font-size="13" font-weight="700">11:</text>
+  <rect x="226" y="712" width="428" height="38" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="729" text-anchor="middle" font-size="11.5">Bank[~sel][out_addr] := Pack_64b;  Coord++;</text>
+  <text x="440" y="744" text-anchor="middle" font-size="11" fill="#333333">if save_skip: SkipRAM := Pack_64b;  if L18: Emb_o := Pack_64b;</text>
+  <line x1="440" y1="750" x2="440" y2="770" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="308" y="810" text-anchor="end" font-size="13" font-weight="700">12:</text>
+  <polygon points="440,772 566,792 440,812 314,792" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="796" text-anchor="middle" font-size="12" font-weight="700">oh,ow,ocg = max ?</text>
+  <path d="M 314 792 L 138 792 L 138 367 L 437 367" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="296" y="786" font-size="11" font-weight="700">F</text>
+  <line x1="440" y1="812" x2="440" y2="830" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="449" y="825" font-size="11" font-weight="700">T</text>
+
+  <text x="236" y="852" text-anchor="end" font-size="13" font-weight="700">13:</text>
+  <rect x="246" y="832" width="388" height="28" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="851" text-anchor="middle" font-size="12">Bank_sel := NOT Bank_sel; (Đảo Ping-Pong)</text>
+  <line x1="440" y1="860" x2="440" y2="878" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="320" y="918" text-anchor="end" font-size="13" font-weight="700">14:</text>
+  <polygon points="440,880 554,900 440,920 326,900" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="904" text-anchor="middle" font-size="12" font-weight="700">Layer_idx = 17 ?</text>
+  <path d="M 326 900 L 222 900" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="306" y="894" font-size="11" font-weight="700">F</text>
+  <rect x="114" y="885" width="106" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="167" y="904" text-anchor="middle" font-size="11.5">Layer_idx++</text>
+  <path d="M 114 900 L 90 900 L 90 259 L 437 259" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="440" y1="920" x2="440" y2="938" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="449" y="933" font-size="11" font-weight="700">T</text>
+
+  <text x="236" y="960" text-anchor="end" font-size="13" font-weight="700">15:</text>
+  <rect x="246" y="940" width="388" height="28" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="959" text-anchor="middle" font-size="12" font-weight="700">Done_o := '1'; (Xuất xong 128 B Embedding)</text>
+  <line x1="440" y1="968" x2="440" y2="984" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="330" y="1010" text-anchor="end" font-size="13" font-weight="700">16:</text>
+  <polygon points="440,986 544,1005 440,1024 336,1005" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="440" y="1009" text-anchor="middle" font-size="12" font-weight="700">Start_i = '0' ?</text>
+  <path d="M 544 1005 L 594 1005 L 594 976 L 443 976" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="554" y="999" font-size="11" font-weight="700">F</text>
+  <path d="M 440 1024 L 440 1048 L 50 1048 L 50 104 L 437 104" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="449" y="1039" font-size="11" font-weight="700">T</text>
+
+  <!-- ==================== RIGHT PANEL: V2 (PIPELINE 1+2, 1 clk/MAC, 100 MHz) ==================== -->
+  <rect x="860" y="48" width="796" height="1016" fill="#FAFAFA" stroke="#111111" stroke-width="2.2"/>
+  <rect x="860" y="48" width="796" height="38" fill="#111111" stroke="#111111" stroke-width="1.8"/>
+  <text x="1258" y="72" text-anchor="middle" font-size="15.5" font-weight="700" fill="#FFFFFF">B. FSMD V2 NÂNG CẤP — PIPELINE CẤP 1+2 (1 clk/MAC · Đạt 100 MHz)</text>
+
+  <line x1="1276" y1="92" x2="1276" y2="114" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="1286" y="106" font-size="12" font-weight="700" fill="#111111">RST='1'</text>
+
+  <!-- 1..6 V2 -->
+  <text x="1072" y="136" text-anchor="end" font-size="13" font-weight="700">1:</text>
+  <rect x="1082" y="116" width="388" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="136" text-anchor="middle" font-size="11.8">Clear Ctrl/Pipe regs; Done_o := '0'; Load_Req_o := '0';</text>
+  <line x1="1276" y1="146" x2="1276" y2="164" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="1158" y="188" text-anchor="end" font-size="13" font-weight="700">2:</text>
+  <polygon points="1276,166 1388,185 1276,204 1164,185" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="189" text-anchor="middle" font-size="12" font-weight="700">Start_sync = '1' ?</text>
+  <path d="M 1388 185 L 1438 185 L 1438 155 L 1279 155" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="1398" y="179" font-size="11" font-weight="700">F</text>
+  <text x="1450" y="189" font-size="11" font-weight="700">← 2-FF Sync</text>
+  <line x1="1276" y1="204" x2="1276" y2="220" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1285" y="216" font-size="11" font-weight="700">T</text>
+
+  <text x="1072" y="241" text-anchor="end" font-size="13" font-weight="700">3:</text>
+  <rect x="1082" y="222" width="388" height="28" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="240" text-anchor="middle" font-size="12">Layer_idx := 0;  Bank_sel := '0';  Img_sel := '0';</text>
+  <line x1="1276" y1="250" x2="1276" y2="268" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="1072" y="290" text-anchor="end" font-size="13" font-weight="700">4:</text>
+  <rect x="1082" y="270" width="388" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="290" text-anchor="middle" font-size="12">cfg := ROM[Layer_idx];  Coord := 0;  Load_Req_o := '1';</text>
+  <line x1="1276" y1="300" x2="1276" y2="318" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="1138" y="343" text-anchor="end" font-size="13" font-weight="700">5:</text>
+  <polygon points="1276,320 1408,339 1276,358 1144,339" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="343" text-anchor="middle" font-size="11.8" font-weight="700">Load_Done_rise='1'?</text>
+  <path d="M 1408 339 L 1456 339 L 1456 309 L 1279 309" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="1418" y="333" font-size="11" font-weight="700">F</text>
+  <text x="1466" y="343" font-size="11" font-weight="700">← Valid ghi BRAM</text>
+  <line x1="1276" y1="358" x2="1276" y2="376" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1285" y="371" font-size="11" font-weight="700">T</text>
+
+  <text x="1072" y="397" text-anchor="end" font-size="13" font-weight="700">6:</text>
+  <rect x="1082" y="378" width="388" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="398" text-anchor="middle" font-size="11.8">Load_Req_o:='0'; PREG:=0; step:=lane:=flush:=0;</text>
+  <line x1="1276" y1="408" x2="1276" y2="444" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Highlight Box around Upgraded Steps 7..10 in V2 -->
+  <rect x="1008" y="424" width="632" height="278" fill="#E5E7EB" stroke="#111111" stroke-width="2.2"/>
+  <text x="1630" y="440" text-anchor="end" font-size="11.5" font-weight="700" fill="#111111">VÙNG NÂNG CẤP V2 (1 clk/MAC · Xả ống chuẩn · &lt; 8,5 ns)</text>
+
+  <!-- 7: MAC_RUN (1 clk/MAC) -->
+  <text x="1046" y="489" text-anchor="end" font-size="13" font-weight="700">7:</text>
+  <rect x="1054" y="446" width="446" height="48" fill="#FFFFFF" stroke="#111111" stroke-width="2.1"/>
+  <text x="1277" y="463" text-anchor="middle" font-size="11.5" font-weight="700">M1: AGU ‖ M2: BRAM→Router→MREG ‖ M3: PREG+=MREG</text>
+  <text x="1277" y="478" text-anchor="middle" font-size="10.8">step++; (1 MAC/clk) · [step = max-1 ?] F: giữ 7: | T: sang 8:</text>
+  <path d="M 1054 470 L 1024 470 L 1024 436 L 1273 436" fill="none" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="1030" y="464" font-size="11" font-weight="700">F</text>
+  <text x="1508" y="474" font-size="11" font-weight="700">← MAC 3-Tầng</text>
+  <line x1="1276" y1="494" x2="1276" y2="516" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="1285" y="509" font-size="11" font-weight="700">T</text>
+
+  <!-- 8: MAC_FLUSH (2 clk) -->
+  <text x="1046" y="553" text-anchor="end" font-size="13" font-weight="700">8:</text>
+  <rect x="1054" y="518" width="446" height="40" fill="#FFFFFF" stroke="#111111" stroke-width="2.1"/>
+  <text x="1277" y="535" text-anchor="middle" font-size="11.5" font-weight="700">MAC_FLUSH (2 nhịp): Xả nốt BRAM → MREG → PREG; flush++;</text>
+  <text x="1277" y="550" text-anchor="middle" font-size="10.8">[flush = 1 ?] F: giữ 8: | T: flush:=0, sang 9: (Tổng N + 2 clk)</text>
+  <path d="M 1054 538 L 1024 538 L 1024 507 L 1273 507" fill="none" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="1030" y="532" font-size="11" font-weight="700">F</text>
+  <text x="1508" y="542" font-size="11" font-weight="700">← Xả ống 2 clk</text>
+  <line x1="1276" y1="558" x2="1276" y2="580" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="1285" y="573" font-size="11" font-weight="700">T</text>
+
+  <!-- 9: POST_RUN (1 clk/lane) -->
+  <text x="1046" y="625" text-anchor="end" font-size="13" font-weight="700">9:</text>
+  <rect x="1054" y="582" width="446" height="48" fill="#FFFFFF" stroke="#111111" stroke-width="2.1"/>
+  <text x="1277" y="599" text-anchor="middle" font-size="11.5" font-weight="700">P1: Fetch(R_P1) ‖ P2: DSP#9 ‖ P3: DSP#10 ‖ P4: Clamp→Pack</text>
+  <text x="1277" y="614" text-anchor="middle" font-size="10.8">lane++; (1 lane/clk) · [lane = 7 ?] F: giữ 9: | T: sang 10:</text>
+  <path d="M 1054 606 L 1024 606 L 1024 571 L 1273 571" fill="none" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="1030" y="600" font-size="11" font-weight="700">F</text>
+  <text x="1508" y="610" font-size="11" font-weight="700">← Post 4-Tầng</text>
+  <line x1="1276" y1="630" x2="1276" y2="652" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="1285" y="645" font-size="11" font-weight="700">T</text>
+
+  <!-- 10: POST_FLUSH (3 clk) -->
+  <text x="1046" y="689" text-anchor="end" font-size="13" font-weight="700">10:</text>
+  <rect x="1054" y="654" width="446" height="40" fill="#FFFFFF" stroke="#111111" stroke-width="2.1"/>
+  <text x="1277" y="671" text-anchor="middle" font-size="11.5" font-weight="700">POST_FLUSH (3 nhịp): Xả 3 lane cuối P2→P3→P4→Pack_64b;</text>
+  <text x="1277" y="686" text-anchor="middle" font-size="10.8">[flush = 2 ?] F: giữ 10: | T: đủ 64-bit, sang 11: (Tổng 11 clk)</text>
+  <path d="M 1054 674 L 1024 674 L 1024 643 L 1273 643" fill="none" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="1030" y="668" font-size="11" font-weight="700">F</text>
+  <text x="1508" y="678" font-size="11" font-weight="700">← Xả ống 3 clk</text>
+  <line x1="1276" y1="694" x2="1276" y2="710" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="1285" y="707" font-size="11" font-weight="700">T</text>
+
+  <!-- 11..16 V2 (Identical outer loop!) -->
+  <text x="1054" y="736" text-anchor="end" font-size="13" font-weight="700">11:</text>
+  <rect x="1062" y="712" width="428" height="38" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="729" text-anchor="middle" font-size="11.5">Bank[~sel][out_addr] := Pack_64b;  Coord++;</text>
+  <text x="1276" y="744" text-anchor="middle" font-size="11" fill="#333333">if save_skip: SkipRAM := Pack_64b;  if L18: Emb_o := Pack_64b;</text>
+  <line x1="1276" y1="750" x2="1276" y2="770" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="1144" y="810" text-anchor="end" font-size="13" font-weight="700">12:</text>
+  <polygon points="1276,772 1402,792 1276,812 1150,792" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="796" text-anchor="middle" font-size="12" font-weight="700">oh,ow,ocg = max ?</text>
+  <path d="M 1150 792 L 974 792 L 974 367 L 1273 367" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1132" y="786" font-size="11" font-weight="700">F</text>
+  <line x1="1276" y1="812" x2="1276" y2="830" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1285" y="825" font-size="11" font-weight="700">T</text>
+
+  <text x="1072" y="852" text-anchor="end" font-size="13" font-weight="700">13:</text>
+  <rect x="1082" y="832" width="388" height="28" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="851" text-anchor="middle" font-size="12">Bank_sel := NOT Bank_sel; (Đảo Ping-Pong)</text>
+  <line x1="1276" y1="860" x2="1276" y2="878" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="1156" y="918" text-anchor="end" font-size="13" font-weight="700">14:</text>
+  <polygon points="1276,880 1390,900 1276,920 1162,900" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="904" text-anchor="middle" font-size="12" font-weight="700">Layer_idx = 17 ?</text>
+  <path d="M 1162 900 L 1058 900" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1142" y="894" font-size="11" font-weight="700">F</text>
+  <rect x="950" y="885" width="106" height="30" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1003" y="904" text-anchor="middle" font-size="11.5">Layer_idx++</text>
+  <path d="M 950 900 L 926 900 L 926 259 L 1273 259" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="1276" y1="920" x2="1276" y2="938" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1285" y="933" font-size="11" font-weight="700">T</text>
+
+  <text x="1072" y="960" text-anchor="end" font-size="13" font-weight="700">15:</text>
+  <rect x="1082" y="940" width="388" height="28" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="959" text-anchor="middle" font-size="12" font-weight="700">Done_o := '1'; (Xuất xong 128 B Embedding)</text>
+  <line x1="1276" y1="968" x2="1276" y2="984" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="1158" y="1010" text-anchor="end" font-size="13" font-weight="700">16:</text>
+  <polygon points="1276,986 1388,1005 1276,1024 1164,1005" fill="#E5E7EB" stroke="#111111" stroke-width="1.6"/>
+  <text x="1276" y="1009" text-anchor="middle" font-size="12" font-weight="700">Start_sync = '0' ?</text>
+  <path d="M 1388 1005 L 1438 1005 L 1438 976 L 1279 976" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="1398" y="999" font-size="11" font-weight="700">F</text>
+  <path d="M 1276 1024 L 1276 1048 L 886 1048 L 886 104 L 1273 104" fill="none" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1285" y="1039" font-size="11" font-weight="700">T</text>
+
+  <!-- Transition arrow in center -->
+  <path d="M 822 560 L 856 560" fill="none" stroke="#111111" stroke-width="4" marker-end="url(#arr)"/>
+
+  <!-- Bottom summary bar -->
+  <rect x="24" y="1076" width="1632" height="32" fill="#F3F4F6" stroke="#111111" stroke-width="1.2"/>
+  <text x="840" y="1097" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">
+    Kết luận cải tiến FSMD: Giữ nguyên đúng 16 bước (4-bit) · Gộp kiểm tra vào 7: &amp; 9: để đạt 1 nhịp/MAC · Tái dùng 8: &amp; 10: làm xả ống Pipeline (N+2 clk MAC, 11 clk Post)
+  </text>
+</svg>

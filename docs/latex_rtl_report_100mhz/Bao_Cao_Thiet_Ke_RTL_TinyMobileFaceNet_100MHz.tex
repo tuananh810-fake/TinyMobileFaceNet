@@ -1,0 +1,939 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Segoe UI}
+\setmonofont[Scale=0.84]{Consolas}
+
+\usepackage[a4paper, top=19mm, bottom=20mm, left=19mm, right=19mm, headheight=14pt]{geometry}
+\usepackage{pdflscape}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% Vietnamese caption & TOC names
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình vẽ}
+\renewcommand{\listtablename}{Danh mục bảng biểu}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+
+% Strict Monochrome Black & White Styling
+\definecolor{ink}{HTML}{111111}
+\definecolor{muted}{HTML}{444444}
+\definecolor{rulegray}{HTML}{333333}
+\definecolor{tint}{HTML}{F4F4F4}
+\definecolor{tintdark}{HTML}{E6E6E6}
+
+\color{ink}
+\linespread{1.18}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{nosep, leftmargin=18pt, itemsep=3pt}
+
+% Section formatting (clean B&W IEEE/Monograph style)
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\thesection.}{0.6em}{}[\vspace{2pt}\titlerule]
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{ink}}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{7pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted} Thiết kế mức RTL mạch tăng tốc TinyMobileFaceNet-S2D (100 MHz)}
+\fancyhead[R]{\sffamily\footnotesize\color{muted} AMD Spartan-7 XC7S25 · Full-INT8}
+\fancyfoot[C]{\sffamily\footnotesize\color{muted} Trang \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Captions
+\captionsetup{
+  font={small,sf},
+  labelfont={bf},
+  justification=centering,
+  skip=6pt
+}
+
+% Verification Callout Box (Monochrome)
+\newtcolorbox{verifybox}[1]{
+  breakable,
+  colback=tint,
+  colframe=ink,
+  boxrule=0.8pt,
+  leftrule=3pt,
+  arc=1pt,
+  top=6pt, bottom=6pt, left=8pt, right=8pt,
+  fonttitle=\sffamily\bfseries\small,
+  coltitle=white,
+  colbacktitle=ink,
+  title={KIỂM CHỨNG TÍNH XÁC THỰC --- #1}
+}
+
+\newtcolorbox{notebox}[1]{
+  breakable,
+  colback=white,
+  colframe=ink,
+  boxrule=0.7pt,
+  leftrule=2.5pt,
+  arc=1pt,
+  top=5pt, bottom=5pt, left=8pt, right=8pt,
+  fonttitle=\sffamily\bfseries\small,
+  coltitle=ink,
+  colbacktitle=tintdark,
+  title={#1}
+}
+
+% Code listing style (Monochrome)
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{tint},
+  frame=single,
+  rulecolor=\color{ink},
+  framesep=5pt,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  numbers=none,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{muted}
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ==================== TITLE BLOCK (MONOCHROME, NO AUTHOR) ====================
+\thispagestyle{empty}
+\begin{center}
+  \rule{\linewidth}{2pt}\\[6pt]
+  {\sffamily\footnotesize\bfseries TÀI LIỆU KỸ THUẬT THIẾT KẾ MẠCH SỐ MỨC RTL (FPGA SPARTAN-7)}\\[10pt]
+  {\sffamily\LARGE\bfseries THIẾT KẾ HƯỚNG DẪN TỪ THUẬT TOÁN ĐẾN FSMD, DATAPATH, FSM}\\[5pt]
+  {\sffamily\Large\bfseries VÀ TỐI ƯU PIPELINE ĐẠT 100\,MHz CHO MẠCH TĂNG TỐC}\\[4pt]
+  {\sffamily\Large\bfseries TINYMOBILEFACENET-S2D (FULL-INT8)}\\[10pt]
+  {\sffamily\normalsize Phiên bản V1 (0-Pipeline $\approx 55$\,MHz) $\longrightarrow$ Phiên bản V2 (Pipeline Cấp 1+2 @ $100$\,MHz) · Đặc tả 10 khối chức năng}\\[6pt]
+  {\sffamily\small\color{muted} Phần cứng mục tiêu: AMD Spartan-7 XC7S25CSGA225-1 · 10 DSP48E1 (12,5\%) · 18,0 RAMB36E1 (40,0\%) · 100\,MHz}\\[4pt]
+  \rule{\linewidth}{1.2pt}
+\end{center}
+
+\vspace{4pt}
+\begin{notebox}{Mục tiêu \& Cấu trúc tài liệu}
+Báo cáo này đóng vai trò tài liệu hướng dẫn thiết kế phần cứng mức truyền thanh ghi (RTL) hoàn chỉnh cho mạch tăng tốc mạng nhận diện khuôn mặt \textbf{TinyMobileFaceNet-S2D} (Full-INT8, nạp trọng số từng tầng). Tài liệu trình bày tuần tự theo quy trình kỹ thuật thực chiến: (1) Thiết lập và kiểm chứng mô hình toán học Full-INT8; (2) Xây dựng kiến trúc \textbf{V1 ban đầu} (FSMD, Datapath, FSM) và phân tích định lượng vì sao V1 không đạt mục tiêu $100$\,MHz; (3) Trình bày giải pháp nâng cấp sang \textbf{V2 (Pipeline Cấp 1+2)}, giải thích rõ chiến lược \textbf{Clock đồng bộ/bất đồng bộ (CDC)} và \textbf{Reset}; (4) \textbf{Đặc tả chi tiết 10 khối chức năng} trong Datapath và Controller (nhiệm vụ, cổng Input/Output, phương pháp thiết kế RTL); và (5) Bảng tự kiểm chứng chéo toàn bộ công thức, định cỡ tài nguyên cùng khung mã VHDL-2008.
+\end{notebox}
+
+\tableofcontents
+\vspace{4pt}
+\listoffigures
+
+\vspace{6pt}
+\noindent{\sffamily\bfseries\normalsize Danh mục thuật ngữ và ký hiệu viết tắt}
+\vspace{3pt}
+\begin{center}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{L{1.8cm} Y L{1.9cm} Y}
+  \toprule
+  \textbf{Ký hiệu} & \textbf{Diễn giải} & \textbf{Ký hiệu} & \textbf{Diễn giải} \\
+  \midrule
+  \texttt{S2D} & Space-to-Depth ($64{\times}64{\times}3 \to 12{\times}32{\times}32$) & \texttt{CDC / MTBF} & Giao miền xung nhịp / Thời gian trung bình giữa 2 lỗi \\
+  \texttt{HWC-8} & Bố trí bộ nhớ 64-bit chứa 8 kênh INT8/pixel & \texttt{AGU} & Khối sinh địa chỉ bộ nhớ không dùng bộ nhân \\
+  \texttt{OC\_PAR} & Hệ số song song theo kênh ra (\texttt{OC\_PAR = 8}) & \texttt{MREG / PREG} & Thanh ghi tích (M) và tích lũy (P) nội bộ \texttt{DSP48E1} \\
+  \texttt{Q0.7} & Số thực dấu phẩy tĩnh 8-bit ($\alpha / 2^7$) & \texttt{SDP BRAM} & Bộ nhớ khối cổng kép đơn giản (\texttt{RAMB36E1}) \\
+  \texttt{QAT} & Huấn luyện nhận thức lượng tử hóa Full-INT8 & \texttt{STA} & Phân tích định thời tĩnh trên AMD Vivado \\
+  \texttt{BUFG} & Bộ đệm phân phối mạng xung toàn cục FPGA & \texttt{WNS / WHS} & Biên dư Setup/Hold xấu nhất (yêu cầu $\ge 0$\,ns) \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\newpage
+
+% ==================== CHAPTER 1 ====================
+\section{Yêu cầu thiết kế và Mô hình toán học Full-INT8 Bit-True}
+
+\subsection{Bài toán thiết kế và kiến trúc giao tiếp mức đỉnh}
+
+Mạch tăng tốc \texttt{TinyMobileFaceNet-S2D Accelerator} được thiết kế trên FPGA \textbf{AMD Spartan-7 \texttt{XC7S25CSGA225-1}} (tổng tài nguyên: $80$ khối \texttt{DSP48E1}, $45$ khối \texttt{RAMB36E1} tương đương $\approx 202{,}5$\,KB BRAM, tốc độ speed grade \texttt{-1}), phối hợp với bộ xử lý chủ \textbf{Raspberry Pi 5} để thực thi suy luận toàn bộ \textbf{18 tầng tích chập} (\texttt{L01}--\texttt{L18}) cùng \textbf{2 khối cộng nhánh tắt} (\texttt{Residual Stage 2} tại \texttt{L09} và \texttt{Residual Stage 4} tại \texttt{L15}) nhằm trích xuất vector đặc trưng khuôn mặt \textbf{128 chiều INT8}.
+
+Các yêu cầu cốt lõi của hệ thống gồm:
+\begin{itemize}
+  \item \textbf{Biểu diễn số học Full-INT8 đối xứng:} Toàn bộ ảnh kích hoạt và trọng số dùng số nguyên có dấu 8-bit trong miền $[-127, +127]$ với điểm không $Z = 0$ (loại bỏ hoàn toàn thành phần nhân bù zero-point trong phép MAC).
+  \item \textbf{Tiền xử lý Space-to-Depth (S2D):} Ảnh đầu vào $64 \times 64 \times 3$ được Host tái sắp xếp thành tensor $12 \times 32 \times 32$ INT8 ($12.288$\,B $= 12{,}0$\,KB), và đệm 0 từ $12$ lên $16$ kênh/pixel ($16{,}0$\,KB) khi nạp vào \texttt{Bank A} để mọi kích thước không gian và nhóm kênh đều là lũy thừa của $2$.
+  \item \textbf{Cơ chế nạp trọng số \& tham số từng tầng (Per-Layer Streaming Load) và đọc kết quả:} Do toàn mạng có $217.952$\,B ($212{,}84$\,KB) trọng số --- vượt quá tổng dung lượng BRAM trên chip \texttt{XC7S25} --- trọng số và tham số được lưu tại DRAM của Host. Trước mỗi tầng $l \in [0..17]$, mạch kéo \texttt{Load\_Req\_o = '1'} và đặt chỉ số tầng trên \texttt{Layer\_Idx\_o}; Host truyền riêng trọng số ($\le 32{,}0$\,KB) và tham số đóng gói 72-bit ($\le 2{,}25$\,KB) của tầng đó rồi tạo cạnh lên trên \texttt{Load\_Done\_i}. Sau khi hoàn tất 18 tầng (\texttt{Done\_o = '1'}), Host cấp địa chỉ \texttt{Emb\_Addr\_i} ($0..15$) để đọc lần lượt $16$ từ $64$-bit ($128$\,B) vector đặc trưng qua cổng \texttt{Emb\_o}.
+  \item \textbf{Phân tách Giao diện lõi IP nội bộ và Chân I/O vật lý gói \texttt{CSGA225}:} Gói \texttt{XC7S25CSGA225} có tối đa $150$ chân User I/O vật lý, trong khi tổng độ rộng bus song song trên \textbf{Hình~\ref{fig:top_io}} là $280$ bit (nhằm tối đa hóa băng thông nạp/đọc BRAM 64/72-bit nội chip). Do đó, \textbf{Hình~\ref{fig:top_io}} mô tả \textbf{giao diện mức lõi IP nội bộ (\texttt{Core-Level IP Wrapper})} đặt phía sau một khối \texttt{Host Bridge / Deserializer} (nhận dữ liệu nối tiếp SPI/QSPI hoặc bus song song 8/16-bit từ Raspberry Pi 5 và đóng gói thành từ 64/72-bit ngay bên trong FPGA).
+  \item \textbf{Mục tiêu hiệu năng và tài nguyên:} Tần số hoạt động \textbf{$F_{\text{clk}} = 100$\,MHz} ($T_{\text{clk}} = 10{,}0$\,ns), khớp chính xác từng bit (\textbf{Bit-Exact}) với mô hình vàng QAT Full-INT8, tài nguyên không vượt quá \textbf{$10/80$\,\texttt{DSP48E1}} ($12{,}5\%$) và \textbf{$18{,}0/45$\,\texttt{RAMB36E1}} ($40{,}0\%$).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{bw_fig1_top_io.png}
+  \caption{Sơ đồ khối mức đỉnh giao diện lõi IP (\texttt{Core-Level I/O}) của \texttt{TinyMobileFaceNet-S2D Accelerator} (bản V2 đạt $100$\,MHz, đặt sau khối Host Bridge/Deserializer phù hợp 150 User I/O gói \texttt{CSGA225}).}
+  \label{fig:top_io}
+\end{figure}
+
+\subsection{Mô hình toán học Full-INT8 Bit-True}
+
+Mọi phép toán bên trong Datapath phải tái lập chính xác tuyệt đối hành vi của mô hình vàng QAT trong tệp \texttt{train\_qat\_int8.py}. Tại mỗi tầng $l \in [0..17]$ và tọa độ đầu ra $(oh, ow, oc)$:
+
+\textbf{Bước 1 --- Tích chập nhân--cộng tích lũy (MAC) và cộng độ lệch (Bias):}
+\begin{equation}
+  \text{acc}(oh, ow, oc) = \text{Bias}[oc] + \sum_{kh=0}^{K-1}\sum_{kw=0}^{K-1}\sum_{ic=0}^{C_{\text{in}}/G - 1} X_{\text{pad}}\!\left(oh \cdot s + kh,\; ow \cdot s + kw,\; ic\right) \cdot W(oc, kh, kw, ic)
+  \label{eq:mac}
+\end{equation}
+trong đó $X_{\text{pad}} = 0$ tại mọi điểm vượt biên không gian (Zero-Padding), $G = 1$ với tầng Standard/Pointwise và $G = C_{\text{in}}$ với tầng Depthwise.
+
+\textbf{Bước 2 --- Tái lượng tử hóa làm tròn đối xứng khỏi 0 (Requantization):}
+\begin{equation}
+  y_{\text{req}} = \text{SymRoundShift}(\text{acc} \cdot M[oc],\; 16) =
+  \begin{cases}
+    \left\lfloor \dfrac{\text{acc} \cdot M[oc] + 2^{15}}{2^{16}} \right\rfloor, & \text{nếu } \text{acc} \ge 0 \\[10pt]
+    -\left\lfloor \dfrac{-\text{acc} \cdot M[oc] + 2^{15}}{2^{16}} \right\rfloor, & \text{nếu } \text{acc} < 0
+  \end{cases}
+  \label{eq:req}
+\end{equation}
+Lưu ý kỹ thuật: phép làm tròn đối xứng khỏi 0 (khác với cộng $+2^{15}$ rồi dịch phải số học thông thường vốn làm tròn về $+\infty$ và gây lệch $-1$ ở nửa số âm chính giữa $0{,}5$).
+
+\textbf{Bước 3 --- Kích hoạt PReLU Q0.7 hoặc Cộng nhánh tắt Residual (loại trừ lẫn nhau theo tầng):}
+\begin{itemize}
+  \item \textbf{Nhánh PReLU Q0.7} (11 tầng: \texttt{L01, L02, L04, L05, L07, L08, L10, L11, L13, L14, L16}): Thực thi \textbf{trên giá trị $y_{\text{req}}$ chưa bão hòa}:
+  \begin{equation}
+    y_{\text{act}} =
+    \begin{cases}
+      y_{\text{req}}, & \text{nếu } y_{\text{req}} \ge 0 \\
+      (y_{\text{req}} \cdot \alpha_{Q0.7}[oc]) \ggg 7, & \text{nếu } y_{\text{req}} < 0
+    \end{cases}
+    \quad \Longrightarrow \quad
+    q_{\text{out}} = \text{Clamp}_{[-127,+127]}(y_{\text{act}})
+    \label{eq:prelu}
+  \end{equation}
+  trong đó $\ggg 7$ là phép dịch phải số học có dấu 7-bit (\textbf{không} cộng hằng số làm tròn).
+  \item \textbf{Nhánh Residual Add} (2 tầng: \texttt{L09} và \texttt{L15}, đều \textbf{không} có PReLU): \textbf{Bắt buộc bão hòa nhánh chính trước} rồi mới cộng với nhánh tắt $x_{\text{skip}}$ đã lưu tại \texttt{Skip BRAM}:
+  \begin{align}
+    x_{\text{br}} &= \text{Clamp}_{[-127,+127]}(y_{\text{req}}), \nonumber \\
+    q_{\text{out}} &= \text{Clamp}_{[-127,+127]}\!\left(\text{SymRoundShift}\!\left(x_{\text{skip}} \cdot m_{\text{skip}} + x_{\text{br}} \cdot m_{\text{branch}},\; 15\right)\right)
+    \label{eq:res}
+  \end{align}
+  với \texttt{L09} (\texttt{Stage 2}): $m_{\text{skip}} = 25491,\; m_{\text{branch}} = 23713$; và \texttt{L15} (\texttt{Stage 4}): $m_{\text{skip}} = 18689,\; m_{\text{branch}} = 30109$.
+  \item \textbf{5 tầng tuyến tính còn lại} (\texttt{L03, L06, L12, L17, L18}): Bỏ qua cả PReLU lẫn Residual, chỉ thực hiện $q_{\text{out}} = \text{Clamp}_{[-127,+127]}(y_{\text{req}})$.
+\end{itemize}
+
+\begin{notebox}{Ví dụ số chạy tay Bit-Exact qua các tầng \texttt{P1 $\rightarrow$ P4} (trường hợp biên âm $-0{,}5$)}
+Giả sử một kênh đầu ra tầng PReLU có tổng MAC $= -5.000$, $\text{Bias} = 904$, $M = 520$, và $\alpha_{Q0.7} = 32$ ($= 0{,}25$):
+\begin{itemize}[itemsep=0.5pt, topsep=1pt]
+  \item \textbf{P2 (\texttt{DSP\#9}):} $\text{acc} = -5.000 + 904 = -4.096 \implies \text{prod\_9} = -4.096 \times 520 = -2.129.920$ (tỉ số đúng $-2.129.920 / 2^{16} = -32{,}5$).
+  \item \textbf{P3 (\texttt{SymRoundShift} \& \texttt{DSP\#10}):} Nếu cộng $+32768$ rồi dịch phải số học thông thường sẽ ra $-32$ (\textbf{sai lệch $+1$} do làm tròn về $+\infty$!). Với \texttt{SymRoundShift} đối xứng khỏi $0$: $y_{\text{req}} = -\lfloor (2.129.920 + 32.768)/2^{16}\rfloor = \mathbf{-33}$. Vì $y_{\text{req}} < 0$, nhánh PReLU tính $y_{\text{act}} = (-33 \times 32) \ggg 7 = (-1.056) \ggg 7 = \mathbf{-9}$.
+  \item \textbf{P4 (\texttt{Clamp}):} $q_{\text{out}} = \text{Clamp}_{[-127,+127]}(-9) = \mathbf{-9}$ (khớp tuyệt đối mô hình Python QAT).
+\end{itemize}
+\end{notebox}
+
+\begin{verifybox}{Chương 1: Xác thực công thức và biên độ số học từ \texttt{quant\_params.json}}
+\begin{itemize}[itemsep=1pt, topsep=1pt]
+  \item \textbf{Dữ liệu xuất phần cứng (\texttt{quant\_params.json}):} \texttt{input\_shape} $= [1, 12, 32, 32]$ ($12.288$\,B $= 12{,}0$\,KB); \texttt{total\_weight\_bytes} $= 217.952$\,B ($212{,}84$\,KB theo chuẩn $1024$\,B); tầng lớn nhất $= 32.768$\,B ($32{,}0$\,KB tại \texttt{L12, L13, L15, L16, L18}); $2.528$ kênh Bias/M; $1.728$ hệ số PReLU; tổng $6.422.528$ MAC.
+  \item \textbf{Chứng minh không tràn \texttt{DSP48E1} ($25 \times 18$-bit có dấu):} Tầng tích lũy dài nhất là $256$ bước (\texttt{L12, L15, L18}). Với $|x|, |w| \le 127$ và $|\text{Bias}|_{\max} = 63.971$: $|\text{acc}|_{\max} \le 256 \times 127^2 + 63.971 = 4.192.995 < 2^{22}$ (gọn trong $23$-bit có dấu $\le 25$-bit), còn $M \in [22,\, 2914] < 2^{12}$ ($\le 13$-bit $\le 18$-bit) $\implies$ $\text{acc} \times M$ luôn vừa trọn \textbf{1 khối \texttt{DSP48E1}}.
+  \item \textbf{Độ chính xác đã kiểm chứng:} Mô hình Bit-True Full-INT8 đạt \textbf{$97{,}43\% \pm 0{,}45\%$} trên LFW 10-Fold (\texttt{AUC} $= 0{,}9963$, \texttt{EER} $= 2{,}70\%$, ngưỡng $0{,}242$), sát với FP32 ($97{,}98\% \pm 0{,}63\%$).
+\end{itemize}
+\end{verifybox}
+
+% ==================== CHAPTER 2 ====================
+\section{Thiết kế ban đầu (V1 --- 0-Pipeline) và Nguyên nhân không đạt 100\,MHz}
+
+\subsection{Tối ưu mã giả từ góc nhìn tài nguyên FPGA (Chương trình 1 vs. Chương trình 2)}
+
+Trước khi dựng FSMD, thuật toán cần được tái cấu trúc phù hợp với chip \texttt{XC7S25}. \textbf{Chương trình 1} (cách viết trực giác: nạp cố định toàn bộ $212{,}84$\,KB trọng số lên ROM on-chip và dùng mảng $9$ DSP theo cửa sổ $3\times 3$) thất bại vì hai lý do định lượng: (1) tràn tổng dung lượng $45$\,\texttt{RAMB36E1} ($\approx 202{,}5$\,KB) của chip; và (2) có tới $11/18$ tầng là Pointwise $1\times 1$ (cộng \texttt{L17} GDConv $4\times 4$ là $12/18$ tầng): nếu ánh xạ thô theo cửa sổ $3\times 3$ thì $8/9$ DSP ($88{,}9\%$) bị bỏ trống, còn ngay cả khi ghép $8$ kênh theo chế độ đa mode thì PE thứ 9 vẫn nhàn rỗi $83{,}86\%$ tổng thời gian MAC (chỉ nhanh hơn $1{,}98\%$, tức $0{,}16$\,ms) nhưng lại đòi hỏi bus Weight 72-bit, Line Buffer $3\times 3$ và cây bộ cộng 8 tầng bằng LUT.
+
+Ngược lại, \textbf{Chương trình 2} áp dụng ba nguyên tắc tối ưu phần cứng:
+\begin{enumerate}
+  \item \textbf{Nạp trọng số \& tham số theo từng tầng:} \texttt{Weight Buffer} rút gọn còn $32{,}0$\,KB ($8$\,\texttt{RAMB36E1}), \texttt{Param Buffer} còn $512\times 72$-bit ($1$\,\texttt{RAMB36E1}) --- tổng toàn chip chỉ $18{,}0/45$\,\texttt{RAMB36E1} ($40{,}0\%$).
+  \item \textbf{Song song theo kênh ra ($\texttt{OC\_PAR} = 8$):} Mọi tầng đều có $C_{\text{out}} \in \{32, 64, 128, 256\}$ chia hết cho $8$. Tám khối \texttt{DSP48E1} tính song song $8$ kênh ra độc lập và tự tích lũy vào thanh ghi \texttt{PREG 48-bit} nội bộ của từng DSP: \textbf{0 bộ cộng LUT ngoài}, hiệu suất sử dụng DSP đạt \textbf{100\%} cho cả Standard $3\times 3$, Pointwise $1\times 1$, Depthwise $3\times 3$ và Global DW $4\times 4$.
+  \item \textbf{Tổ chức dữ liệu HWC-8 (0 bộ nhân địa chỉ):} Mỗi từ 64-bit chứa $8$ kênh INT8 liền kề tại cùng tọa độ $(h,w)$. Nhờ đệm kênh đầu vào \texttt{L01} từ $12 \rightarrow 16$, mọi kích thước $H, W, C/8$ đều là lũy thừa của $2$, biến công thức địa chỉ thành phép ghép và dịch bit thuần.
+\end{enumerate}
+
+\begin{lstlisting}[caption={Mã giả Chương trình 2 phiên bản V1 ban đầu (chưa Pipeline, 16 bước đánh số).}]
+-- Phien ban V1: Nap tung tang (<=32 KB), OC_PAR = 8, chua chen Pipeline
+1:  Clear_All_Regs(); Done_o := '0'; Load_Req_o := '0';
+2:  While (Start_i = '0') do wait;
+3:  Layer_idx := 0; Bank_sel := '0';
+4:  Loop_Layer:
+      cfg := Layer_Config_ROM[Layer_idx]; oh := 0; ow := 0; ocg := 0; Load_Req_o := '1';
+5:    While (Load_Done_i = '0') do wait;         -- Host nap Weight + Param 1 tang
+6:    Loop_Coord:
+        Load_Req_o := '0'; PREG[0..7] := 0; step := 0; lane := 0;
+7:      Loop_MAC:
+          PREG[0..7] += Router(Act_64b) * Wgt_64b; step := step + 1;   -- 8 DSP
+8:      Until (step = cfg.mac_steps);                                  -- Tach buoc kiem tra!
+9:      Loop_Post:
+          Pack[lane] := Post_2DSP(PREG[lane]+Bias, M, alpha, Skip); lane := lane + 1;
+10:     Until (lane = 8);                                              -- Tach buoc kiem tra!
+11:     Bank[~Bank_sel][out_addr] := Pack_64b; Coord++;
+        If save_skip then SkipRAM := Pack_64b;
+        If Layer_idx = 17 then Emb_o := Pack_64b;
+12:   Until (Coord = max);
+13:   Bank_sel := NOT Bank_sel;
+14:   If Layer_idx < 17 then Layer_idx++; goto Loop_Layer;
+15: Done_o := '1';
+16: While (Start_i = '1') do wait; goto 1;
+\end{lstlisting}
+
+\subsection{Kiến trúc Datapath V1 ban đầu và Phân tích định lượng 2 đường găng}
+
+Từ mã giả V1, sơ đồ \textbf{Datapath V1 ban đầu} được dựng như \textbf{Hình~\ref{fig:datapath_v1}} (trình bày trọn trang ngang ngay sau phân tích để bảo toàn độ sắc nét từng tín hiệu). Ở phiên bản V1, các thanh ghi chỉ tồn tại ở ranh giới BRAM, thanh ghi tích lũy \texttt{PREG[0..7]} và \texttt{Out\_Pack\_Reg}; bên trong khối tính toán \textbf{chưa có thanh ghi ống (Pipeline Registers)}.
+
+Để hoạt động ở $100$\,MHz ($T_{\text{clk}} = 10{,}0$\,ns), trừ khoảng $0{,}5$\,ns cho clock skew và setup time, mọi đường dẫn từ thanh ghi đến thanh ghi (Reg-to-Reg) phải có tổng độ trễ logic + dây nối $\le 9{,}5$\,ns. Phân tích định lượng trên chip \textbf{AMD Spartan-7 speed grade \texttt{-1}} (dựa theo đặc tính silicon trong \texttt{DS189}, \texttt{UG473}, \texttt{UG479}) chỉ ra \textbf{4 nguyên nhân khiến V1 KHÔNG đạt yêu cầu} (Bảng~\ref{tab:v1_bottlenecks}):
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Phân tích các nút cổ chai khiến thiết kế V1 ban đầu không đạt $100$\,MHz và có rủi ro sai lệch chu kỳ.}
+  \label{tab:v1_bottlenecks}
+  \begin{tabularx}{\linewidth}{L{3.2cm} L{5.6cm} C{2.6cm} Y}
+    \toprule
+    \textbf{Vấn đề tại V1} & \textbf{Chuỗi đường găng / Cơ chế lỗi} & \textbf{Độ trễ / Chi phí ước lượng (\texttt{-1})} & \textbf{Hệ quả ở $100$\,MHz ($10$\,ns)} \\
+    \midrule
+    \textbf{Đường găng \#1:} Khối \texttt{Post\_Proc\_2DSP} & \texttt{PREG} ($\approx 1{,}8$\,ns) $\rightarrow$ \texttt{8×1 Mux} ($\approx 1{,}2$\,ns) $\rightarrow$ \texttt{+Bias 32b} ($\approx 1{,}8$\,ns) $\rightarrow$ \texttt{DSP\#9} không \texttt{MREG} ($\approx 3{,}8$\,ns) $\rightarrow$ \texttt{SymRound16} ($\approx 1{,}5$\,ns) $\rightarrow$ \texttt{DSP\#10} không \texttt{MREG} ($\approx 3{,}8$\,ns) $\rightarrow$ \texttt{Clamp} ($\approx 1{,}5$\,ns) + routing ($\approx 2{,}5$\,ns). & \textbf{$\approx 16\text{--}19$\,ns} ($F_{\max} \approx 52\text{--}62$\,MHz) & \textbf{Trượt timing chắc chắn} (\texttt{WNS} $\approx -6$ đến $-9$\,ns). \\
+    \midrule
+    \textbf{Đường găng \#2:} Đường MAC \texttt{BRAM $\rightarrow$ DSP} & \texttt{RAMB36E1} đọc đồng bộ không reg ngõ ra ($T_{\text{cko}} \approx 2{,}45$\,ns) $\rightarrow$ \texttt{Router Mux} + routing ($\approx 2{,}5$\,ns) $\rightarrow$ \texttt{DSP48E1} nhân + cộng trực tiếp không bật \texttt{MREG} ($\approx 4{,}2$\,ns). & \textbf{$\approx 9{,}5\text{--}11{,}5$\,ns} & \textbf{Rủi ro trượt cao} khi định tuyến xa giữa cột BRAM và cột DSP. \\
+    \midrule
+    \textbf{Bỏ quên trễ đọc BRAM 1 chu kỳ} & \texttt{RAMB36E1} trả dữ liệu ở cạnh lên \texttt{CLK} tiếp theo sau khi cấp địa chỉ, nhưng FSMD V1 giả định dữ liệu sẵn sàng ở cùng chu kỳ. & Lệch $1$ chu kỳ đầu \& cuối & \textbf{Sai kết quả MAC} (nhân dữ liệu rác ở bước 0 và rơi phần tử cuối). \\
+    \midrule
+    \textbf{Tách trạng thái kiểm tra (\texttt{7$\leftrightarrow$8}, \texttt{9$\leftrightarrow$10})} & Vòng MAC nhảy qua lại \texttt{"0110" $\leftrightarrow$ "0111"} mỗi bước $\implies$ tốn \textbf{2 chu kỳ/MAC} thay vì 1. & $\approx 1{,}86\text{M}$ chu kỳ ($\approx 33{,}8$\,ms @ $55$\,MHz) & Giảm $50\%$ thông lượng tính toán của mảng 8 DSP. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{verifybox}{Chương 2: Kiểm chứng tính xác thực của phân tích đường găng V1}
+\begin{itemize}[itemsep=1pt, topsep=1pt]
+  \item Theo tài liệu \textbf{AMD Xilinx DS189} (Spartan-7 Switching Characteristics, speed grade \texttt{-1}): độ trễ tổ hợp từ cổng dữ liệu $A/B$ xuyên qua bộ nhân và ALU tới thanh ghi \texttt{PREG} của \texttt{DSP48E1} khi \textbf{không} bật \texttt{MREG} lớn hơn đáng kể so với khi bật \texttt{MREG} (vốn chỉ còn $\approx 2{,}0\text{--}2{,}5$\,ns cho chặng \texttt{MREG $\rightarrow$ PREG}). Khi nối tiếp 2 khối DSP không có thanh ghi xen giữa cộng thêm bộ cộng 32-bit, làm tròn đối xứng và dây nối, tổng thời gian vượt xa giới hạn $10{,}0$\,ns là điều tất yếu về mặt vật lý silicon.
+  \item Theo \textbf{AMD Xilinx UG473} (7 Series Memory Resources): khối \texttt{RAMB36E1} chỉ hỗ trợ \textbf{đọc đồng bộ (Synchronous Read)} có độ trễ tối thiểu $1$ chu kỳ xung nhịp (hoặc $2$ chu kỳ nếu bật thanh ghi ngõ ra \texttt{DOA\_REG}). Do đó, mọi FSMD điều khiển BRAM bắt buộc phải đồng bộ độ trễ đọc này.
+\end{itemize}
+\end{verifybox}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.98\linewidth, height=0.84\textheight, keepaspectratio]{bw_fig3_datapath_v1.png}
+  \caption{Sơ đồ khối Datapath V1 ban đầu (0-Pipeline) chỉ rõ 2 đường găng tổ hợp làm mạch trượt mục tiêu $100$\,MHz ($T_{\text{clk}} = 10{,}0$\,ns).}
+  \label{fig:datapath_v1}
+\end{figure}
+\end{landscape}
+
+% ==================== CHAPTER 3 ====================
+\section{Thiết kế nâng cấp V2 (Pipeline Cấp 1+2 @ 100\,MHz), Chiến lược Clock và Reset}
+
+\subsection{Sử dụng Clock đồng bộ hay bất đồng bộ? Chiến lược CDC và Reset}
+
+Đây là quyết định nền tảng quyết định sự ổn định phần cứng của mạch tăng tốc trên FPGA:
+
+\begin{enumerate}
+  \item \textbf{Bên trong lõi \texttt{TinyMobileFaceNet-S2D Accelerator}: BẮT BUỘC dùng thiết kế ĐỒNG BỘ 1 MIỀN XUNG NHỊP (\texttt{CLK = 100\,MHz}).}
+  \begin{itemize}
+    \item \textbf{Tác dụng 1 --- Loại bỏ xung nhiễu (Glitch) và tranh chấp (Race Condition):} Mọi Flip-Flop, thanh ghi ống (\texttt{MREG, PREG, R\_P1..R\_P3}), bộ đếm và 4 khối BRAM đều lấy mẫu đồng loạt tại cạnh lên của một xung \texttt{CLK} duy nhất phân phối qua mạng xung toàn cục (\texttt{BUFG} có skew cực nhỏ).
+    \item \textbf{Tác dụng 2 --- Đóng định thời tĩnh (Static Timing Analysis --- STA):} Công cụ AMD Vivado chỉ có thể tính toán và đảm bảo chính xác ràng buộc Setup/Hold ($WNS \ge 0$\,ns, $WHS \ge 0$\,ns) ở $100$\,MHz cho mạch đồng bộ. Thiết kế logic bất đồng bộ (ripple clock, gated clock thủ công) không thể kiểm chứng STA tin cậy trên FPGA.
+    \item \textbf{Tác dụng 3 --- Tương thích trực tiếp với tài nguyên cứng 7-Series:} Cả \texttt{RAMB36E1} lẫn \texttt{DSP48E1} đều là phần tử cứng đồng bộ theo cạnh xung nhịp.
+  \end{itemize}
+
+  \item \textbf{Tại biên giao tiếp Host (Raspberry Pi 5) $\longrightarrow$ FPGA: Xử lý ranh giới BẤT ĐỒNG BỘ (CDC).}
+  \begin{itemize}
+    \item Xung nhịp hoặc tín hiệu điều khiển từ Raspberry Pi 5 (\texttt{Start\_i}, \texttt{Load\_Done\_i}, \texttt{Ext\_RST\_i}) là \textbf{bất đồng bộ} so với \texttt{CLK 100\,MHz} của FPGA. Nếu đưa thẳng vào FSM 4-bit, một cạnh chuyển gần thời điểm Setup/Hold có thể gây trạng thái nửa vời (\textbf{metastability}), làm các bit trạng thái \texttt{Q3..Q0} cập nhật lệch pha và treo máy trạng thái.
+    \item \textbf{Giải pháp:} Mọi tín hiệu điều khiển 1-bit đi qua biên CDC bắt buộc đi qua \textbf{bộ đồng bộ 2 tầng Flip-Flop (\texttt{2-FF Synchronizer})} gắn thuộc tính \texttt{ASYNC\_REG = "TRUE"} (ép Vivado đặt 2 FF sát nhau trong cùng một Slice để tối đa hóa thời gian phục hồi metastability và tăng MTBF lên hàng nghìn năm). Riêng cờ bắt tay nạp từng tầng \texttt{Load\_Done\_i} được bổ sung \textbf{mạch phát hiện cạnh lên} (\texttt{ldone\_rise = ldone\_ff(1) and not ldone\_d}) nhằm ngăn trạng thái \texttt{S\_WAIT\_LOAD} bị trôi qua tầng kế tiếp nếu Host giữ mức \texttt{'1'} lâu hơn thời gian chạy một tầng nhỏ (như \texttt{L02}, \texttt{L08}). Với luồng dữ liệu 64/72-bit từ Host, sử dụng FIFO bất đồng bộ (hoặc giao thức \texttt{Valid} đồng bộ theo \texttt{CLK} ở phía giao diện bus Host-IF).
+  \end{itemize}
+
+  \item \textbf{Chính sách Reset: Reset Đồng Bộ (\texttt{Synchronous Reset}) cho điều khiển và KHÔNG Reset cho mảng BRAM.}
+  \begin{itemize}
+    \item \textbf{Vì sao dùng Reset đồng bộ (\texttt{RST\_sync}) cho FSM, bộ đếm và cờ valid:} Nhả reset bất đồng bộ có nguy cơ vi phạm thời gian \emph{Recovery/Removal}, khiến một phần Flip-Flop thoát reset sớm hơn phần còn lại đúng 1 chu kỳ. Đồng bộ hóa reset qua 2-FF rồi sử dụng như \texttt{Synchronous Reset} đảm bảo toàn mạch khởi động đồng pha 100\%, đồng thời tương thích hoàn hảo với chân reset đồng bộ của \texttt{DSP48E1} (\texttt{RSTM}, \texttt{RSTP}).
+    \item \textbf{Vì sao TUYỆT ĐỐI KHÔNG đặt reset lên nội dung 4 mảng BRAM:} Theo kiến trúc \texttt{RAMB36E1}, phần cứng BRAM không có đường xóa toàn bộ $36$\,Kb trong 1 chu kỳ. Viết vòng lặp \texttt{if RST = '1' then ram <= (others => 0)} trong VHDL sẽ buộc Vivado từ bỏ BRAM và tổng hợp thành hàng chục nghìn Flip-Flop (tràn chip ngay lập tức). Nội dung BRAM luôn được ghi đè trước khi đọc nên không cần reset.
+  \end{itemize}
+\end{enumerate}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.98\linewidth, height=0.82\textheight, keepaspectratio]{bw_fig8_controller_cdc.png}
+  \caption{Kiến trúc nội bộ khối \texttt{Controller}, bộ đồng bộ 2-FF qua ranh giới bất đồng bộ CDC (Host $\rightarrow$ $100$\,MHz) và chính sách Reset chuẩn Spartan-7.}
+  \label{fig:controller_cdc}
+\end{figure}
+\end{landscape}
+
+\subsection{Tổng hợp các sửa đổi từ V1 sang V2 và Vị trí áp dụng Pipeline}
+
+Để vượt qua rào cản $100$\,MHz mà \textbf{không tăng thêm bất kỳ khối DSP hay BRAM nào} và \textbf{không phải mở rộng thanh ghi trạng thái FSM quá 4-bit}, thiết kế V2 áp dụng \textbf{Pipeline Cấp 1 + 2} tại đúng 2 đường găng đã chỉ ra ở Chương 2:
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Đối chiếu chi tiết các điểm thay đổi từ thiết kế V1 ($\approx 55$\,MHz) sang V2 ($100$\,MHz).}
+  \label{tab:v1_to_v2}
+  \begin{tabularx}{\linewidth}{L{2.8cm} L{4.2cm} L{5.4cm} Y}
+    \toprule
+    \textbf{Hạng mục} & \textbf{Thiết kế V1 cũ ($\approx 55$\,MHz)} & \textbf{Thiết kế V2 nâng cấp ($100$\,MHz)} & \textbf{Tác động Timing \& Tài nguyên} \\
+    \midrule
+    \textbf{1. Pipeline Cấp 1 (MAC 3 tầng)} & Đọc BRAM $\rightarrow$ Router $\rightarrow$ nhân + cộng tổ hợp 1 nhịp ($\approx 9{,}5\text{--}11{,}5$\,ns); bỏ quên trễ BRAM. & Tách 3 tầng: \textbf{M1} (\texttt{AGU}) $\rightarrow$ \textbf{M2} (BRAM sync 1-clk + Router $\rightarrow$ \texttt{MREG[0..7]}) $\rightarrow$ \textbf{M3} (\texttt{PREG += MREG}), kèm \texttt{Pipe\_Delay\_Reg} trễ 1--2 nhịp cho \texttt{is\_pad\_d1, v\_m1, v\_m2}. & Đường găng còn \textbf{$< 6{,}8$\,ns}; \textbf{0 DSP thêm}, \textbf{0 BRAM thêm} (\texttt{MREG} có sẵn trong \texttt{DSP48E1}). \\
+    \midrule
+    \textbf{2. Pipeline Cấp 2 (Post 4 tầng)} & Nối tổ hợp 2 DSP liên tiếp (\texttt{Bias $\rightarrow$ DSP\#9 $\rightarrow$ DSP\#10 $\rightarrow$ Clamp}, $\approx 16\text{--}19$\,ns). & Tách 4 tầng qua 3 thanh ghi ống: \textbf{P1} (\texttt{R\_P1} đồng bộ Param/Skip 1-clk) $\rightarrow$ \textbf{P2} (\texttt{Bias + DSP\#9 MREG\_9} $\parallel$ LUT $x_{\text{skip}}\cdot m_{\text{skip}}$) $\rightarrow$ \textbf{P3} (\texttt{SymRound16 + DSP\#10 R\_P3}) $\rightarrow$ \textbf{P4} (\texttt{SymRound15 + Clamp}). & Cắt đường găng từ $\approx 18$\,ns xuống \textbf{$\approx 7{,}5\text{--}8{,}5$\,ns} ($< 10$\,ns); chỉ thêm $\approx 120$\,FF ($< 0{,}5\%$ chip) và $\approx 40$\,LUT. \\
+    \midrule
+    \textbf{3. FSMD \& FSM (Bước 7--10)} & Tách \texttt{8: S\_CHK\_MAC}, \texttt{10: S\_CHK\_POST} $\implies$ 2 chu kỳ/MAC ($\approx 33{,}8$\,ms @ $55$\,MHz). & Gộp kiểm tra \texttt{Mac\_done}, \texttt{Post\_done} ngay trong \texttt{7: S\_MAC\_RUN} và \texttt{9: S\_POST\_RUN} (\textbf{1 clk/MAC}); tái dùng \texttt{8:} làm \texttt{S\_MAC\_FLUSH} (2 nhịp) và \texttt{10:} làm \texttt{S\_POST\_FLUSH} (3 nhịp). & \textbf{Giữ nguyên 16 trạng thái (4-bit)}; nhanh hơn \textbf{$\approx 3{,}3\times$} ($\approx 10{,}17$\,ms lõi @ $100$\,MHz). \\
+    \midrule
+    \textbf{4. Host-IF \& CDC/Reset} & Thiếu chân \texttt{Valid} ghi BRAM, thiếu \texttt{Emb\_Addr\_i}; chưa có 2-FF Sync. & Bổ sung \texttt{Img/Wgt/Prm\_Valid\_i}, \texttt{Emb\_Addr\_i(3:0)}, 2-FF Sync + bắt cạnh lên \texttt{Load\_Done\_rise}, \texttt{Img\_sel} ở bước \texttt{2:}, và không reset mảng BRAM. & Bảo đảm suy luận đúng $18{,}0$\,\texttt{RAMB36E1}, triệt tiêu metastability và chống trôi bắt tay. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Các sơ đồ đầy đủ cho thấy rõ sự chuyển biến từ V1 sang V2 được đặt trọn khổ trang ngang ở các trang tiếp theo để đảm bảo độ rõ nét tối đa: \textbf{Hình~\ref{fig:fsmd_compare}} (so sánh FSMD V1 vs. V2), \textbf{Hình~\ref{fig:datapath_v2}} (Datapath V2 hoàn chỉnh), \textbf{Hình~\ref{fig:mac_internal}} (chi tiết Pipeline MAC 3 tầng + biểu đồ chu kỳ $N+2$), \textbf{Hình~\ref{fig:post_internal}} (chi tiết Pipeline Post 4 tầng + biểu đồ chu kỳ $8+3=11$), \textbf{Hình~\ref{fig:fsm_v2}} (FSM V2 16 trạng thái 4-bit trọn trang dọc), và \textbf{Hình~\ref{fig:waveform}} (giản đồ dạng sóng định thời 1 chu trình đầy đủ $N+16$ chu kỳ).
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.99\linewidth, height=0.86\textheight, keepaspectratio]{bw_fig2_fsmd_v1_vs_v2.png}
+  \caption{So sánh trực tiếp biểu đồ FSMD V1 ban đầu (trái) và FSMD V2 nâng cấp Pipeline Cấp 1+2 (phải): giữ nguyên đúng 16 bước (4-bit), nâng cấp vùng bước \texttt{7--10}.}
+  \label{fig:fsmd_compare}
+\end{figure}
+\end{landscape}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.99\linewidth, height=0.86\textheight, keepaspectratio]{bw_fig4_datapath_v2_pipe.png}
+  \caption{Sơ đồ khối Datapath V2 hoàn chỉnh sau khi chèn Pipeline Cấp 1+2 ($100$\,MHz): các thanh ghi ống mới (\texttt{Pipe\_Delay\_Reg}, \texttt{MREG}, \texttt{R\_P1}, \texttt{MREG\_9}, \texttt{R\_P3}) được đánh dấu bằng khung xám đậm viền đôi.}
+  \label{fig:datapath_v2}
+\end{figure}
+\end{landscape}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.99\linewidth, height=0.84\textheight, keepaspectratio]{bw_fig5_pe_mac_internal.png}
+  \caption{Kiến trúc nội bộ đường ống MAC 3 tầng (\texttt{AGU $\rightarrow$ BRAM $\rightarrow$ Router $\rightarrow$ MREG $\rightarrow$ PREG}) và biểu đồ chu kỳ kiểm chứng $N + 2$ chu kỳ (0 off-by-one).}
+  \label{fig:mac_internal}
+\end{figure}
+\end{landscape}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.99\linewidth, height=0.84\textheight, keepaspectratio]{bw_fig6_post_proc_internal.png}
+  \caption{Kiến trúc nội bộ khối \texttt{Post\_Proc\_2DSP} Pipeline 4 tầng Bit-Exact (\texttt{P1 $\rightarrow$ P2 $\rightarrow$ P3 $\rightarrow$ P4}) và biểu đồ chu kỳ kiểm chứng $8 + 3 = 11$ chu kỳ đóng gói đủ 8 byte INT8.}
+  \label{fig:post_internal}
+\end{figure}
+\end{landscape}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.94\linewidth, height=0.88\textheight, keepaspectratio]{bw_fig7_fsm_v2.png}
+  \caption{Biểu đồ FSM V2 (16 trạng thái mã hóa 4-bit \texttt{"0000"}--\texttt{"1111"}) ánh xạ 1-đối-1 với FSMD V2, đạt thông lượng 1 MAC-vector/chu kỳ ở $100$\,MHz.}
+  \label{fig:fsm_v2}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.99\linewidth, height=0.84\textheight, keepaspectratio]{bw_fig9_timing_waveform.png}
+  \caption{Giản đồ dạng sóng định thời chi tiết 1 chu trình tọa độ đầu ra (ví dụ $N = 4$ bước MAC $\implies N + 16 = 20$ chu kỳ), thể hiện rõ độ lệch pha giữa \texttt{AGU\_en $\rightarrow$ v\_m1 $\rightarrow$ v\_m2} và \texttt{Post\_en $\rightarrow$ v\_p1 $\rightarrow$ v\_p2 $\rightarrow$ v\_p3 $\rightarrow$ Out\_we}.}
+  \label{fig:waveform}
+\end{figure}
+\end{landscape}
+
+\subsection{Phân tích Ngân sách Thời gian Hệ thống (Tính toán lõi vs. Truyền nạp Host)}
+
+Khi triển khai hệ thống phối hợp \textbf{Raspberry Pi 5 $\leftrightarrow$ FPGA Spartan-7} theo cơ chế nạp trọng số từng tầng, tổng thời gian suy luận đầu--cuối của một khuôn mặt bằng $T_{\text{total}} = T_{\text{compute}} + T_{\text{transfer}}$. Tổng dung lượng dữ liệu Host cần truyền xuống FPGA cho 1 ảnh gồm: $16.384$\,B (ảnh S2D đã đệm 16 kênh) $+ 217.952$\,B (trọng số 18 tầng) $+ 22.752$\,B ($2.528 \times 9$\,B tham số đóng gói 72-bit) $= \mathbf{257.088\text{\,B} \approx 251{,}06\text{\,KB}}$. Bảng~\ref{tab:io_budget} chỉ ra rõ tác động của băng thông giao tiếp vật lý Host Bridge tới tốc độ thực tế toàn hệ thống:
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Ngân sách thời gian hệ thống ($T_{\text{compute}} = 10{,}17$\,ms cố định ở $100$\,MHz vs. $T_{\text{transfer}}$ nạp $251{,}06$\,KB).}
+  \label{tab:io_budget}
+  \begin{tabularx}{\linewidth}{L{4.0cm} C{2.1cm} C{2.3cm} C{2.5cm} Y}
+    \toprule
+    \textbf{Giao tiếp vật lý Host Bridge} & \textbf{Băng thông} & \textbf{$T_{\text{transfer}}$} & \textbf{$T_{\text{total}}$ (Đầu--Cuối)} & \textbf{Nhận xét triển khai} \\
+    \midrule
+    SPI chuẩn 1-bit @ $50$\,MHz & $50$\,Mbps & $41{,}13$\,ms & $51{,}30$\,ms ($\approx 19{,}5$\,FPS) & Nút cổ chai nằm ở truyền nạp (gấp $4\times$ thời gian lõi). \\
+    QSPI 4-bit @ $50$\,MHz & $200$\,Mbps & $10{,}28$\,ms & $20{,}45$\,ms ($\approx 48{,}9$\,FPS) & Cân bằng $T_{\text{compute}} \approx T_{\text{transfer}}$, đủ chạy thời gian thực. \\
+    Bus song song 16-bit @ $50$\,MHz & $800$\,Mbps & $2{,}57$\,ms & $12{,}74$\,ms ($\approx 78{,}5$\,FPS) & Tận dụng gần trọn hiệu năng lõi $100$\,MHz (cần $\approx 24$ chân I/O). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{verifybox}{Chương 3: Kiểm chứng tính xác thực của định thời Pipeline 100\,MHz và số chu kỳ}
+\begin{itemize}[itemsep=1pt, topsep=1pt]
+  \item \textbf{Kiểm chứng không xung đột DSP ở tầng P2--P3 của \texttt{Post\_Proc\_2DSP}:} Khi ống chạy đầy tải, \texttt{DSP \#9} xử lý \texttt{lane k+1} ở tầng P2 còn \texttt{DSP \#10} xử lý \texttt{lane k} ở tầng P3. Tích nhánh tắt $x_{\text{skip}}\cdot m_{\text{skip}}$ (8-bit $\times$ 2 hằng số) chạy trên bộ nhân hằng LUT ($\approx 40$\,LUTs, $< 3{,}5$\,ns) song song với \texttt{DSP \#9} tại tầng P2 rồi chốt qua \texttt{R\_P2}, giúp \texttt{DSP \#10} chỉ thực hiện duy nhất 1 phép \texttt{A*B + C} ở tầng P3 mà không tranh chấp DSP.
+  \item \textbf{Kiểm chứng số chu kỳ tính toán lõi khớp 100\% Bảng~\ref{tab:fsm16}:} Tổng hợp từ 18 tầng ở Bảng~\ref{tab:rom18} cho đúng $6.422.528$ phép MAC ($= 802.816$ chu kỳ MAC tại \texttt{OC\_PAR = 8}) và đúng $\mathbf{13.360}$ nhóm tọa độ đầu ra $(oh, ow, ocg)$. Mỗi nhóm tọa độ tốn chính xác $16$ chu kỳ điều khiển/hậu xử lý (\texttt{1 CLR + 2 MAC\_FLUSH + 11 POST + 1 WRITE + 1 CHK} $= 13.360 \times 16 = 213.760$ chu kỳ); cộng chi phí chuyển 18 tầng ($\approx 76$ chu kỳ) cho tổng lõi $\mathbf{1.016.652\text{ chu kỳ} \approx 10{,}17\text{\,ms}}$ ở $100$\,MHz ($\approx 98{,}4$\,FPS compute-only, nhanh hơn $\approx 3{,}3\times$ so với V1 ở $55$\,MHz).
+  \item \textbf{Kiểm chứng biên an toàn timing:} Mọi tầng ống (M1: $< 4{,}5$\,ns; M2: $< 6{,}8$\,ns; M3: $< 2{,}5$\,ns; P1: $< 4{,}5$\,ns; P2: $< 5{,}5$\,ns; P3: $\approx 7{,}5\text{--}8{,}5$\,ns; P4: $< 4{,}0$\,ns) đều đạt giới hạn $T_{\text{clk}} = 10{,}0$\,ns. Tầng \textbf{P3} là tầng cần ưu tiên soi đầu tiên trong Vivado STA (có thể bật \texttt{MREG\_10} tách P3a/P3b và tăng \texttt{POST\_FLUSH} lên 4 nhịp nếu muốn nới rộng slack).
+\end{itemize}
+\end{verifybox}
+
+% ==================== CHAPTER 4 ====================
+\newpage
+\section{Đặc tả chi tiết 10 khối chức năng trong \texttt{TinyMobileFaceNet-S2D Accelerator}}
+
+Chương này đặc tả đầy đủ từng khối phần cứng (theo đúng đánh số \textbf{1--9} trên \textbf{Hình~\ref{fig:datapath_v2}} và khối \textbf{10} trên \textbf{Hình~\ref{fig:controller_cdc}}), bao gồm: \textbf{Nhiệm vụ}, \textbf{Bảng cổng Input/Output}, và \textbf{Cách thiết kế RTL chi tiết trên AMD Vivado}. Trước khi đi sâu vào từng khối, Bảng~\ref{tab:summary10} cung cấp bản đồ tổng quan về vị trí tầng ống, tài nguyên và độ trễ ước lượng của cả 10 khối.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{1.02}
+  \caption{Bản đồ tổng quan 10 khối chức năng trong kiến trúc V2 ($100$\,MHz trên \texttt{XC7S25CSGA225-1}).}
+  \label{tab:summary10}
+  \begin{tabularx}{\linewidth}{C{0.6cm} L{3.6cm} C{1.8cm} L{3.1cm} Y}
+    \toprule
+    \textbf{STT} & \textbf{Tên khối chức năng} & \textbf{Tầng ống} & \textbf{Tài nguyên chính} & \textbf{Vai trò cốt lõi \& Độ trễ} \\
+    \midrule
+    1 & \texttt{Ping-Pong BRAM} & M2 & $8{,}0$\,\texttt{RAMB36E1} & Luân phiên lưu bản đồ đặc trưng ($2\times 16$\,KB, đọc sync 1-clk). \\
+    2 & \texttt{Weight Buffer} & M2 & $8{,}0$\,\texttt{RAMB36E1} & Lưu trọng số 1 tầng ($32{,}0$\,KB, đọc sync 1-clk). \\
+    3 & \texttt{Param Buffer} & P1$\to$P2 & $1{,}0$\,\texttt{RAMB36E1} & Lưu đóng gói 72-bit \texttt{Bias|M|alpha} ($512\times 72$b). \\
+    4 & \texttt{Skip BRAM} & P1$\to$P2 & $1{,}0$\,\texttt{RAMB36E1} & Lưu nhánh tắt \texttt{L06} (Res2) và tái dùng cho \texttt{L12} (Res4). \\
+    5 & \texttt{Data Router \& Delay\_Reg} & M2 & $\approx 90$\,LUT + FF & Định tuyến 1B$\to$8 / 8B / Zero-Pad ($\approx 1{,}2$\,ns) + trễ 1--2 nhịp. \\
+    6 & \texttt{PE\_Array\_8DSP} & M2--M3 & $8$\,\texttt{DSP48E1} & Nhân--tích lũy 8 MAC/chu kỳ (\texttt{MREG} $<6{,}8$\,ns; \texttt{PREG} $<2{,}5$\,ns). \\
+    7 & \texttt{Post\_Proc\_2DSP} & P1--P4 & $2$\,\texttt{DSP48E1} + $40$\,LUT & Requantize + PReLU/Residual + Clamp (P3 $\approx 7{,}5\text{--}8{,}5$\,ns). \\
+    8 & \texttt{AGU, Config\_ROM \& Comps} & M1 & LUT phân tán ($0$ DSP) & Sinh địa chỉ HWC-8 0-bộ-nhân ($<4{,}5$\,ns) + 6 cờ Status. \\
+    9 & \texttt{Out\_Pack\_Reg \& Emb\_Buf} & P4 / Out & $64$\,FF + $64$\,LUTRAM & Gom 8 byte thành 64-bit; giữ $128$\,B đọc qua \texttt{Emb\_Addr\_i}. \\
+    10 & \texttt{Controller \& 2-FF Sync} & Toàn chip & $\approx 50$\,LUT + $11$\,FF & FSM 16 trạng thái 4-bit + đồng bộ CDC + bắt cạnh lên. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% --- Block 1 ---
+\subsection{Khối 1: \texttt{Ping-Pong BRAM} (Bank A + Bank B --- $8{,}0$\,\texttt{RAMB36E1})}
+
+\textbf{Nhiệm vụ:} Lưu trữ luân phiên bản đồ đặc trưng đầu vào và đầu ra giữa các tầng liên tiếp (từ ảnh đầu vào \texttt{L01} cho tới đặc trưng trước \texttt{L18}) với độ rộng $64$-bit ($8$ kênh INT8/từ), cho phép đọc dữ liệu tầng hiện tại ở một bank và ghi kết quả sang bank còn lại mà không xung đột bộ nhớ hay tốn chu kỳ sao chép.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.0cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK} & In & 1 bit & Xung nhịp đồng bộ $100$\,MHz (cả đọc và ghi đều đồng bộ cạnh lên). \\
+    \texttt{Bank\_sel} & In & 1 bit & \texttt{'0'}: Đọc Bank A / Ghi Bank B; \texttt{'1'}: Đọc Bank B / Ghi Bank A. \\
+    \texttt{Img\_sel}, \texttt{Img\_Valid\_i} & In & 1 + 1 bit & \texttt{Img\_sel='1'} (bật ở bước \texttt{2: S\_WAIT\_START}) cho phép Host ghi ảnh vào Bank A qua con trỏ tự tăng \texttt{img\_wr\_ptr} (xóa bởi \texttt{Reg\_clr}). \\
+    \texttt{Out\_we} & In & 1 bit & Cho phép ghi 64-bit \texttt{Pack\_64b} vào bank đích tại bước \texttt{11: S\_WRITE\_OUT}. \\
+    \texttt{rd\_addr}, \texttt{wr\_addr} & In & 11 + 11 bit & Địa chỉ đọc ($0..2047$) từ \texttt{AGU} và địa chỉ ghi từ \texttt{AGU}/Host. \\
+    \texttt{wr\_data} & In & 64 bit & Dữ liệu ghi 64-bit từ \texttt{2×1 Mux (Act\_In)} (chọn \texttt{Img\_Data\_i} hoặc \texttt{Pack\_64b}). \\
+    \texttt{Act\_64b} & Out & 64 bit & Từ 64-bit ($8\times$INT8) đọc ra sau đúng 1 chu kỳ \texttt{CLK}, cấp cho \texttt{Data Router Mux}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} Khai báo 2 mảng Simple Dual-Port (SDP) độc lập \texttt{bank\_a} và \texttt{bank\_b}, mỗi bank kích thước $2048 \times 64$-bit ($= 16{,}0$\,KB $= 4{,}0$\,\texttt{RAMB36E1} cấu hình $512 \times 64$-bit ghép 4 khối). Đặt thuộc tính \texttt{ram\_style = "block"} và \textbf{không reset mảng RAM}. Khi \texttt{Bank\_sel} đảo cuối mỗi tầng (bước \texttt{13:}), vai trò Đọc/Ghi hoán đổi trong 1 chu kỳ. \emph{Kiểm chứng dung lượng:} Tensor lớn nhất là ảnh đầu vào đã đệm $16\times 32\times 32 = 16{,}0$\,KB và tầng \texttt{L01/L02/L03} ($32\times 16\times 16 = 8{,}0$\,KB), \texttt{L04} ($64\times 16\times 16 = 16{,}0$\,KB) --- tất cả đều vừa khít $16{,}0$\,KB/bank!
+
+% --- Block 2 ---
+\subsection{Khối 2: \texttt{Weight Buffer} (Nạp trọng số từng tầng --- $8{,}0$\,\texttt{RAMB36E1})}
+
+\textbf{Nhiệm vụ:} Lưu trọn vẹn trọng số INT8 của \textbf{duy nhất tầng đang xử lý} theo chuẩn đóng gói $64$-bit ($8$ trọng số tương ứng $8$ kênh ra song song cho mảng \texttt{PE\_Array\_8DSP}), được nạp mới từ Host trong trạng thái \texttt{5: S\_WAIT\_LOAD}.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.0cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK} & In & 1 bit & Xung nhịp đồng bộ $100$\,MHz. \\
+    \texttt{Wgt\_Data\_i}, \texttt{Wgt\_Valid\_i} & In & 64 + 1 bit & Bus nạp trọng số từ Host; khi \texttt{Wgt\_Valid\_i='1'}, ghi vào \texttt{wr\_ptr} và tự tăng \texttt{wr\_ptr}. \\
+    \texttt{w\_wr\_clr} & In & 1 bit & Nối trực tiếp \texttt{w\_wr\_clr <= Cfg\_ld} ở Top-Level; xóa con trỏ ghi \texttt{wr\_ptr <= 0} ở bước \texttt{4: S\_LOAD\_CFG}. \\
+    \texttt{w\_addr} & In & 12 bit & Địa chỉ đọc ($0..4095$) từ \texttt{AGU} (mỗi tầng luôn bắt đầu tại địa chỉ $0$). \\
+    \texttt{Wgt\_64b} & Out & 64 bit & $8$ trọng số INT8 đồng bộ (trễ 1 chu kỳ) đưa trực tiếp vào 8 bộ nhân \texttt{PE\_Array\_8DSP}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} Khai báo 1 mảng SDP $4096 \times 64$-bit ($= 32.768$\,B $= 32{,}0$\,KB $= 8{,}0$\,\texttt{RAMB36E1}), không reset nội dung. Con trỏ ghi \texttt{wr\_ptr} 12-bit xóa về 0 tại \texttt{S\_LOAD\_CFG} và tăng 1 mỗi chu kỳ có \texttt{Wgt\_Valid\_i = '1'}. \emph{Kiểm chứng:} 5 tầng nặng nhất (\texttt{L12, L13, L15, L16, L18}) đều có đúng $32.768$\,B $= 4096 \times 64$-bit, khớp $100\%$ dung lượng đệm không thừa không thiếu.
+
+% --- Block 3 ---
+\subsection{Khối 3: \texttt{Param Buffer} ($512 \times 72$-bit --- $1{,}0$\,\texttt{RAMB36E1})}
+
+\textbf{Nhiệm vụ:} Lưu toàn bộ 3 tham số hậu xử lý của từng kênh ra cho tầng hiện tại trong \textbf{đúng 1 từ 72-bit} (\texttt{Bias 32-bit} $+$ \texttt{Multiplier M 32-bit} $+$ \texttt{PReLU $\alpha$ 8-bit}), giúp tầng P1 đọc trọn cả 3 tham số trong đúng 1 chu kỳ.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.0cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK}, \texttt{p\_wr\_clr} & In & 1 + 1 bit & Xung nhịp $100$\,MHz và xung xóa con trỏ ghi (\texttt{p\_wr\_clr <= Cfg\_ld} ở Top-Level). \\
+    \texttt{Prm\_Data\_i}, \texttt{Prm\_Valid\_i} & In & 72 + 1 bit & Từ đóng gói \texttt{[71:40]=Bias}, \texttt{[39:8]=M}, \texttt{[7:0]=alpha}; ghi khi \texttt{Prm\_Valid\_i='1'}. \\
+    \texttt{prm\_addr} & In & 8 bit & Chỉ số kênh ra hiện tại $oc = (\texttt{ocg} \ll 3) + \texttt{lane}$ ($0..255$). \\
+    \texttt{Bias\_32b}, \texttt{M\_32b}, \texttt{Alpha\_8b} & Out & 32 + 32 + 8 & Tách trực tiếp từ từ đọc đồng bộ 72-bit cấp cho tầng P2 của \texttt{Post\_Proc\_2DSP}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} Khai báo SDP $512 \times 72$-bit (Vivado ánh xạ nguyên vẹn vào đúng \textbf{$1{,}0$\,\texttt{RAMB36E1}} chế độ native SDP 72-bit, tận dụng luôn 8 bit parity làm 8-bit hệ số PReLU $\alpha_{Q0.7}$!). \emph{Kiểm chứng:} Số kênh ra lớn nhất của 1 tầng là $C_{\text{out}} = 256 \le 512$, dung lượng tối đa $256 \times 9$\,B $= 2{,}25$\,KB, dư $50\%$ độ sâu.
+
+% --- Block 4 ---
+\subsection{Khối 4: \texttt{Skip BRAM} (Nhánh tắt Residual --- $1{,}0$\,\texttt{RAMB36E1})}
+
+\textbf{Nhiệm vụ:} Lưu bản sao đầu ra của tầng \texttt{L06} ($64 \times 8 \times 8 = 4.096$\,B) để cộng nhánh tắt tại \texttt{L09} (\texttt{Residual Stage 2}), và sau đó tái sử dụng lưu đầu ra tầng \texttt{L12} ($128 \times 4 \times 4 = 2.048$\,B) cho \texttt{L15} (\texttt{Residual Stage 4}).
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.0cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK}, \texttt{Skip\_we} & In & 1 + 1 bit & Xung nhịp và cho phép ghi (tích cực tại bước \texttt{11:} của tầng \texttt{L06} và \texttt{L12}). \\
+    \texttt{skip\_addr} & In & 9 bit & Địa chỉ $0..511$ (trùng \texttt{out\_addr} của tọa độ $(oh, ow, ocg)$). \\
+    \texttt{Pack\_64b} & In & 64 bit & 8 byte INT8 đóng gói từ \texttt{Out\_Pack\_Reg}. \\
+    \texttt{Skip\_64b} & Out & 64 bit & Từ 64-bit đọc đồng bộ 1 chu kỳ (đầu tầng P2 chọn byte thứ \texttt{lane\_d1} lấy \texttt{x\_skip} 8-bit). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} SDP $512 \times 64$-bit ($= 4{,}0$\,KB $= 1{,}0$\,\texttt{RAMB36E1}). Vì \texttt{Stage 2} (\texttt{L06$\rightarrow$L09}) kết thúc trước khi \texttt{Stage 4} (\texttt{L12$\rightarrow$L15}) chạy, 2 nhánh dùng chung đúng $1$ BRAM này, không xung đột.
+
+% --- Block 5 ---
+\subsection{Khối 5: \texttt{Data Router Mux} và \texttt{Pipe\_Delay\_Reg} (Tầng M2)}
+
+\textbf{Nhiệm vụ:} Định tuyến từ dữ liệu kích hoạt 64-bit (\texttt{Act\_64b}) thành 8 toán hạng INT8 đưa vào 8 làn DSP theo đúng loại tích chập (Zero-Pad, Standard/Pointwise quảng bá $1\text{B}\rightarrow 8$, hoặc Depthwise $8\text{B}$ song song), đồng thời tạo thanh ghi trễ đồng bộ 1--2 nhịp để tín hiệu biên \texttt{is\_pad} và cờ hợp lệ \texttt{v\_m1, v\_m2} khớp chính xác độ trễ BRAM và \texttt{MREG}.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.2cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK}, \texttt{RST\_sync}, \texttt{Pipe\_clr} & In & 1+1+1 bit & Đồng bộ và xóa cờ hợp lệ ống \texttt{v\_m1, v\_m2 <= '0'}. \\
+    \texttt{Act\_64b} & In & 64 bit & 8 byte đặc trưng INT8 từ \texttt{Ping-Pong BRAM} (trễ 1 chu kỳ so với \texttt{AGU}). \\
+    \texttt{AGU\_en}, \texttt{is\_pad\_0}, \texttt{sub\_ic\_0} & In & 1+1+3 bit & Cờ hợp lệ, cờ ngoài biên và chỉ số byte ($0..7$) từ \texttt{AGU} tại tầng M1. \\
+    \texttt{pe\_mode} & In & 1 bit & \texttt{'0'}: Chế độ Std/PW (quảng bá byte thứ \texttt{sub\_ic\_d1}); \texttt{'1'}: Chế độ DW/GDW (8 byte riêng). \\
+    \texttt{a\_vec[0..7]} & Out & $8 \times 8$ bit & 8 toán hạng INT8 có dấu cấp trực tiếp vào cổng $A$ của 8 \texttt{DSP48E1}. \\
+    \texttt{v\_m2} & Out & 1 bit & Cờ cho phép tích lũy (trễ 2 nhịp so với \texttt{AGU\_en}) cấp cho tầng M3 (\texttt{PREG}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} \texttt{Pipe\_Delay\_Reg} gồm 2 tầng FF đồng bộ: tầng 1 chốt \texttt{is\_pad\_d1 <= is\_pad\_0}, \texttt{sub\_ic\_d1 <= sub\_ic\_0}, \texttt{v\_m1 <= AGU\_en}; tầng 2 chốt \texttt{v\_m2 <= v\_m1}. Khối \texttt{Data Router Mux} hoàn toàn tổ hợp đặt ngay sau tầng 1: nếu \texttt{is\_pad\_d1 = '1'} xuất \texttt{0} cho cả 8 làn; ngược lại nếu \texttt{pe\_mode = '0'} chọn 1 byte theo \texttt{sub\_ic\_d1} nhân bản ra 8 làn; nếu \texttt{pe\_mode = '1'} tách 8 byte riêng biệt vào 8 làn. Độ trễ tổ hợp chỉ $\approx 1{,}2$\,ns.
+
+% --- Block 6 ---
+\subsection{Khối 6: \texttt{PE\_Array\_8DSP} (Mảng MAC 3 tầng --- $8$\,\texttt{DSP48E1})}
+
+\textbf{Nhiệm vụ:} Thực hiện song song $8$ phép nhân--cộng tích lũy số nguyên có dấu $P_k \leftarrow P_k + a_k \cdot w_k$ ($k = 0..7$) với thông lượng \textbf{8 MAC/chu kỳ} ở $100$\,MHz, không dùng cây bộ cộng LUT ngoài (xem sơ đồ nội bộ tại \textbf{Hình~\ref{fig:mac_internal}}).
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.0cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK}, \texttt{PE\_clr}, \texttt{PE\_en} & In & 1+1+1 bit & Xung nhịp, xóa đồng bộ \texttt{PREG <= 0} ở bước \texttt{6}, và cho phép chạy MAC ở bước \texttt{7--8}. \\
+    \texttt{v\_m2} & In & 1 bit & Cờ hợp lệ từ \texttt{Delay Reg D2}; chỉ cộng \texttt{MREG} vào \texttt{PREG} khi \texttt{PE\_en='1' and v\_m2='1'}. \\
+    \texttt{a\_vec[0..7]}, \texttt{Wgt\_64b} & In & $2\times 64$ bit & 8 byte kích hoạt từ \texttt{Router Mux} và 8 byte trọng số từ \texttt{Weight Buffer}. \\
+    \texttt{PREG\_out[0..7]} & Out & $8 \times 32$ bit & 8 kết quả tích lũy có dấu (cắt 32 bit thấp từ \texttt{PREG 48-bit}) cấp vào \texttt{8×1 Mux (Lane)}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} Dùng vòng lặp \texttt{for k in 0 to 7 generate} mô tả đúng mẫu suy luận \texttt{DSP48E1} của Vivado (2 thanh ghi đồng bộ liên tiếp trong cùng tiến trình \texttt{rising\_edge(CLK)}: thanh ghi \texttt{mreg(k) <= a(k) * w(k)} và thanh ghi \texttt{preg(k) <= preg(k) + resize(mreg(k), 48)} khi \texttt{v\_m2 = '1'}, reset đồng bộ \texttt{preg(k) <= (others => '0')} khi \texttt{PE\_clr = '1'}). \emph{Lưu ý quan trọng:} Không đặt reset lên \texttt{mreg(k)} và dùng \texttt{PE\_clr} đồng bộ để Vivado đóng gói trọn cả \texttt{MREG} + \texttt{PREG} vào bên trong đúng 8 khối \texttt{DSP48E1} (tiết kiệm 100\% FF ngoài, đường \texttt{MREG $\rightarrow$ PREG} chỉ $< 2{,}5$\,ns).
+
+% --- Block 7 ---
+\subsection{Khối 7: \texttt{Post\_Proc\_2DSP} (Hậu xử lý Pipeline 4 tầng Bit-Exact --- $2$\,\texttt{DSP48E1})}
+
+\textbf{Nhiệm vụ:} Chuyển đổi tuần tự từng giá trị tích lũy \texttt{PREG[lane]} ($32$-bit) của 8 kênh thành kết quả đầu ra INT8 đối xứng \texttt{q\_out} (khớp 100\% phương trình~\eqref{eq:req}--\eqref{eq:res}) theo dây chuyền 4 tầng \texttt{P1 $\rightarrow$ P2 $\rightarrow$ P3 $\rightarrow$ P4} đạt $\le 8{,}5$\,ns/tầng (xem sơ đồ nội bộ tại \textbf{Hình~\ref{fig:post_internal}}).
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.4cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK}, \texttt{RST\_sync}, \texttt{Pipe\_clr} & In & 1+1+1 bit & Xung nhịp $100$\,MHz và xóa đồng bộ các cờ ống \texttt{v\_p1, v\_p2, v\_p3}. \\
+    \texttt{Post\_en}, \texttt{Pipe\_en} & In & 1 + 1 bit & \texttt{Post\_en='1'} ở bước \texttt{9}: nạp lane mới vào P1; \texttt{Pipe\_en='1'} ở bước \texttt{9--10}: dịch toàn ống. \\
+    \texttt{has\_prelu}, \texttt{has\_res}, \texttt{res\_sel} & In & 1+1+1 bit & Cờ chế độ từ \texttt{Layer\_Config\_ROM} (\texttt{res\_sel='0'}: \texttt{L09}, \texttt{'1'}: \texttt{L15}). \\
+    \texttt{acc\_in}, \texttt{lane\_in} & In & 32 + 3 bit & Giá trị \texttt{PREG[lane]} từ \texttt{8×1 Mux} và chỉ số lane hiện tại ($0..7$). \\
+    \texttt{Bias\_32b}, \texttt{M\_32b}, \texttt{Alpha\_8b} & In & 32+32+8 & Tham số từ \texttt{Param Buffer} (đã đồng bộ 1 nhịp khớp đầu ra tầng P1). \\
+    \texttt{Skip\_64b} & In & 64 bit & Từ nhánh tắt từ \texttt{Skip BRAM} (chọn byte thứ \texttt{lane\_d1} lấy \texttt{x\_skip}). \\
+    \texttt{q\_out}, \texttt{lane\_d3}, \texttt{v\_p3} & Out & 8+3+1 bit & Kết quả INT8 đầu ra tầng P4 kèm chỉ số byte đích và cờ ghi vào \texttt{Out\_Pack\_Reg}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL chi tiết theo 4 tầng ống:}
+\begin{itemize}
+  \item \textbf{Tầng P1 (\texttt{R\_P1}, $< 4{,}5$\,ns):} Chốt \texttt{acc\_r <= acc\_in}, \texttt{lane\_d1 <= lane\_in}, \texttt{v\_p1 <= Post\_en} đúng tại cạnh xung mà \texttt{Param Buffer} và \texttt{Skip BRAM} xuất dữ liệu.
+  \item \textbf{Tầng P2 (\texttt{MREG\_9 + R\_P2}, $< 5{,}5$\,ns):} Tính \texttt{acc\_b = resize(acc\_r, 25) + resize(Bias\_32b, 25)} (đã chứng minh $|\text{acc\_b}| < 2^{22}$ nên 25-bit không bao giờ tràn), đưa vào \textbf{\texttt{DSP \#9}} nhân \texttt{prod\_9 <= acc\_b * M\_32b(17 downto 0)}. Song song đó, bộ nhân hằng LUT chọn hệ số \texttt{m\_skip} ($25491$ hoặc $18689$) tính \texttt{skip\_term <= x\_skip * m\_skip} chốt vào \texttt{R\_P2} cùng \texttt{alpha\_d2, lane\_d2, v\_p2}.
+  \item \textbf{Tầng P3 (\texttt{R\_P3}, $\approx 7{,}5\text{--}8{,}5$\,ns):} Do $|\text{prod\_9}| < 2^{22}\cdot 2^{12} = 2^{34}$, chỉ cần cắt lấy \textbf{36-bit có dấu} (\texttt{p36 := prod\_9(35 downto 0)}) để rút ngắn chuỗi cộng carry thêm $\approx 0{,}5\text{--}0{,}8$\,ns. Hàm \texttt{SymRoundShift(p36, 16)} viết chuẩn \texttt{ieee.numeric\_std}: với \texttt{p36 >= 0} dùng \texttt{shift\_right(unsigned(p36) + 32768, 16)}; với \texttt{p36 < 0} lấy trị tuyệt đối \texttt{unsigned(-p36)}, cộng $32768$, \texttt{shift\_right(..., 16)} rồi đảo dấu ra \texttt{y\_req}. Sau đó \textbf{\texttt{DSP \#10}} thực thi nhánh theo cấu hình tầng: (a) nếu \texttt{has\_prelu='1'} và \texttt{y\_req < 0} tính \texttt{shift\_right(y\_req * alpha\_d2, 7)}; (b) nếu \texttt{has\_res='1'} thực hiện \texttt{x\_br := clamp127(y\_req)} trước, rồi tính \texttt{x\_br * m\_branch + skip\_term\_r2}; (c) ngược lại truyền thẳng \texttt{y\_req} vào \texttt{R\_P3}. \emph{(Lưu ý STA: Nếu cần mở rộng thêm slack, có thể bật \texttt{MREG\_10} tách P3a/P3b và tăng \texttt{POST\_FLUSH} lên 4 nhịp.)}
+  \item \textbf{Tầng P4 (tổ hợp gọn, $< 4{,}0$\,ns):} Nếu \texttt{has\_res='1'} áp dụng \texttt{SymRoundShift(y\_p3, 15)}, rồi \texttt{Clamp[-127, +127]} xuất \texttt{q\_out}.
+\end{itemize}
+
+% --- Block 8 ---
+\subsection{Khối 8: \texttt{AGU}, \texttt{Layer\_Config\_ROM} ($18\times 64$-bit) và $6\times$ Bộ so sánh}
+
+\textbf{Nhiệm vụ:} Lưu cấu hình 18 tầng, quản lý toàn bộ bộ đếm tọa độ (\texttt{Layer\_idx, oh, ow, ocg, step, lane, flush}), sinh địa chỉ đọc/ghi không dùng bộ nhân (0-Multiplier HWC-8) và tạo 6 cờ trạng thái báo về Controller.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.4cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK}, \texttt{RST\_sync} & In & 1 + 1 bit & Xung nhịp và reset đồng bộ cho tất cả bộ đếm. \\
+    \texttt{Cfg\_ld}, \texttt{Layer\_clr/inc}, \texttt{Coord\_clr/inc}, \texttt{Step\_clr/inc}, \texttt{Lane\_clr/inc}, \texttt{Flush\_clr/inc} & In & 11 bit & Các tín hiệu điều khiển xóa/tăng bộ đếm từ \texttt{Controller}. \\
+    \texttt{act\_addr}, \texttt{out\_addr}, \texttt{w\_addr}, \texttt{prm\_addr} & Out & 11+11+12+8 & Địa chỉ đồng bộ cấp cho 4 khối BRAM. \\
+    \texttt{is\_pad\_0}, \texttt{sub\_ic\_0}, \texttt{pe\_mode}, \texttt{has\_prelu}, \texttt{has\_res}, \texttt{res\_sel}, \texttt{save\_skip}, \texttt{is\_L18} & Out & 10 bit & Tín hiệu chế độ tầng và định tuyến dữ liệu cho Datapath. \\
+    \texttt{Mac\_done}, \texttt{Flush2\_done}, \texttt{Post\_done}, \texttt{Flush3\_done}, \texttt{Layer\_done}, \texttt{All\_done} & Out & 6 bit & 6 cờ trạng thái so sánh (\texttt{step=max-1}, \texttt{flush=1}, \texttt{lane=7}, \texttt{flush=2}, \texttt{coord=max}, \texttt{Layer\_idx=17}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} \texttt{Layer\_Config\_ROM} là mảng hằng $18 \times 64$-bit (tổng hợp thành LUT phân tán, tốn 0 BRAM) lưu sẵn các trường lũy thừa của 2 (\texttt{shW\_in}, \texttt{shC\_in}, \texttt{shW\_out}, \texttt{shC\_out}, \texttt{mac\_steps}, cờ chế độ) và \textbf{không cần trường \texttt{w\_base/b\_base}} nhờ cơ chế nạp từng tầng. Các công thức địa chỉ chỉ gồm dịch bit và cộng:
+\[
+  \texttt{act\_addr} = \bigl((ih \ll \texttt{shW\_in}) + iw\bigr) \ll \texttt{shC\_in} + icg, \qquad
+  \texttt{out\_addr} = \bigl((oh \ll \texttt{shW\_out}) + ow\bigr) \ll \texttt{shC\_out} + ocg
+\]
+Còn \texttt{w\_addr} phải \textbf{tái sử dụng cùng bộ trọng số} qua mọi tọa độ không gian $(oh, ow)$ mà không tràn \texttt{Weight Buffer} và vẫn dùng \textbf{0 bộ nhân}: bố trí vòng lặp tọa độ với $(oh, ow)$ ở ngoài và nhóm kênh ra \texttt{ocg} ở trong, khi bắt đầu mỗi điểm ảnh mới $(oh, ow)$ thì xóa \texttt{w\_addr <= 0}, rồi tự tăng tuyến tính \texttt{w\_addr <= w\_addr + 1} theo \texttt{AGU\_en} xuyên suốt các nhóm \texttt{ocg} của điểm ảnh đó (hoặc tương đương lưu thanh ghi \texttt{w\_base\_ocg += mac\_steps} mỗi khi tăng \texttt{ocg} rồi nạp lại tại bước \texttt{6: S\_CLR\_ACC}).
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Bảng dữ liệu cấu hình 18 tầng trong \texttt{Layer\_Config\_ROM} (đã đối chiếu $100\%$ với \texttt{quant\_params.json}).}
+  \label{tab:rom18}
+  \begin{tabular}{c l l c c c r c c}
+    \toprule
+    \textbf{idx} & \textbf{Tầng} & \textbf{Loại \& Kernel} & \textbf{Vào ($C\times H\times W$)} & \textbf{Ra ($C\times H\times W$)} & \textbf{\texttt{mac\_steps}} & \textbf{Weight (B)} & \textbf{PReLU} & \textbf{Skip / Res} \\
+    \midrule
+    0 & \texttt{L01\_stem} & Std $3\times 3, s=2$ & $12\times 32\times 32$ (pad 16) & $32\times 16\times 16$ & 108 & 3.456 & Có & --- \\
+    1 & \texttt{L02\_dw\_stem\_dw} & DW $3\times 3, s=1$ & $32\times 16\times 16$ & $32\times 16\times 16$ & 9 & 288 & Có & --- \\
+    2 & \texttt{L03\_dw\_stem\_pw} & PW $1\times 1, s=1$ & $32\times 16\times 16$ & $32\times 16\times 16$ & 32 & 1.024 & --- & --- \\
+    3 & \texttt{L04\_s1\_exp} & PW $1\times 1, s=1$ & $32\times 16\times 16$ & $64\times 16\times 16$ & 32 & 2.048 & Có & --- \\
+    4 & \texttt{L05\_s1\_dw} & DW $3\times 3, s=2$ & $64\times 16\times 16$ & $64\times 8\times 8$ & 9 & 576 & Có & --- \\
+    5 & \texttt{L06\_s1\_pw} & PW $1\times 1, s=1$ & $64\times 8\times 8$ & $64\times 8\times 8$ & 64 & 4.096 & --- & \textbf{Lưu Skip} \\
+    6 & \texttt{L07\_s2\_exp} & PW $1\times 1, s=1$ & $64\times 8\times 8$ & $128\times 8\times 8$ & 64 & 8.192 & Có & --- \\
+    7 & \texttt{L08\_s2\_dw} & DW $3\times 3, s=1$ & $128\times 8\times 8$ & $128\times 8\times 8$ & 9 & 1.152 & Có & --- \\
+    8 & \texttt{L09\_s2\_pw} & PW $1\times 1, s=1$ & $128\times 8\times 8$ & $64\times 8\times 8$ & 128 & 8.192 & --- & \textbf{Cộng Res2} \\
+    9 & \texttt{L10\_s3\_exp} & PW $1\times 1, s=1$ & $64\times 8\times 8$ & $256\times 8\times 8$ & 64 & 16.384 & Có & --- \\
+    10 & \texttt{L11\_s3\_dw} & DW $3\times 3, s=2$ & $256\times 8\times 8$ & $256\times 4\times 4$ & 9 & 2.304 & Có & --- \\
+    11 & \texttt{L12\_s3\_pw} & PW $1\times 1, s=1$ & $256\times 4\times 4$ & $128\times 4\times 4$ & 256 & 32.768 & --- & \textbf{Lưu Skip} \\
+    12 & \texttt{L13\_s4\_exp} & PW $1\times 1, s=1$ & $128\times 4\times 4$ & $256\times 4\times 4$ & 128 & 32.768 & Có & --- \\
+    13 & \texttt{L14\_s4\_dw} & DW $3\times 3, s=1$ & $256\times 4\times 4$ & $256\times 4\times 4$ & 9 & 2.304 & Có & --- \\
+    14 & \texttt{L15\_s4\_pw} & PW $1\times 1, s=1$ & $256\times 4\times 4$ & $128\times 4\times 4$ & 256 & 32.768 & --- & \textbf{Cộng Res4} \\
+    15 & \texttt{L16\_conv\_sep} & PW $1\times 1, s=1$ & $128\times 4\times 4$ & $256\times 4\times 4$ & 128 & 32.768 & Có & --- \\
+    16 & \texttt{L17\_gdconv} & DW $4\times 4, p=0$ & $256\times 4\times 4$ & $256\times 1\times 1$ & 16 & 4.096 & --- & --- \\
+    17 & \texttt{L18\_linear\_conv} & PW $1\times 1, s=1$ & $256\times 1\times 1$ & $128\times 1\times 1$ & 256 & 32.768 & --- & \textbf{Xuất Emb} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% --- Block 9 ---
+\subsection{Khối 9: \texttt{Out\_Pack\_Reg} (64-bit) và \texttt{Emb\_Out\_Buf} (128\,B)}
+
+\textbf{Nhiệm vụ:} \texttt{Out\_Pack\_Reg} gom 8 byte INT8 lần lượt thoát ra từ tầng P4 (\texttt{lane\_d3 = 0..7}) thành một từ 64-bit hoàn chỉnh (\texttt{Pack\_64b}) để ghi xuống \texttt{Ping-Pong BRAM} / \texttt{Skip BRAM} trong 1 nhịp duy nhất. \texttt{Emb\_Out\_Buf} giữ trọn $16$ từ 64-bit ($128$\,B) của tầng cuối \texttt{L18} để xuất ra cổng \texttt{Emb\_o}.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\linewidth}{L{3.2cm} C{1.3cm} C{1.8cm} Y}
+    \toprule
+    \textbf{Tên cổng} & \textbf{Chiều} & \textbf{Độ rộng} & \textbf{Chức năng} \\
+    \midrule
+    \texttt{CLK}, \texttt{v\_p3}, \texttt{Emb\_we} & In & 1+1+1 bit & Xung nhịp, cờ ghi từng byte từ P4, và cờ chốt từ 64-bit tại tầng \texttt{L18}. \\
+    \texttt{q\_out}, \texttt{lane\_d3} & In & 8 + 3 bit & Byte kết quả INT8 và chỉ số vị trí byte ($0..7$) trong từ 64-bit. \\
+    \texttt{ocg\_in}, \texttt{Emb\_Addr\_i} & In & 4 + 4 bit & \texttt{ocg\_in} ($0..15$) ghi \texttt{Emb\_Out\_Buf} tại \texttt{L18}; \texttt{Emb\_Addr\_i} ($0..15$) do Host cấp để đọc lần lượt 16 từ 64-bit sau khi \texttt{Done\_o='1'}. \\
+    \texttt{Pack\_64b}, \texttt{Emb\_o} & Out & 64 + 64 bit & Từ 64-bit hồi tiếp ghi BRAM và bus xuất từ đặc trưng 64-bit theo \texttt{Emb\_Addr\_i} ra Host. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cách thiết kế RTL:} \texttt{Out\_Pack\_Reg} dùng 64 Flip-Flop giải mã ghi từng byte theo biểu thức: \texttt{if v\_p3='1' then pack\_reg(8*idx+7 downto 8*idx) <= q\_out; end if;}. \texttt{Emb\_Out\_Buf} có kích thước nhỏ ($16 \times 64$-bit $= 128$\,B) nên triển khai bằng Dual-Port Distributed LUTRAM (ghi đồng bộ theo \texttt{ocg\_in} khi \texttt{Emb\_we='1'}, đọc theo \texttt{Emb\_Addr\_i} ra \texttt{Emb\_o}; tốn $0$ BRAM, $\approx 64$\,LUTs).
+
+% --- Block 10 ---
+\subsection{Khối 10: \texttt{Controller} (FSM 4-bit) và \texttt{2-FF Synchronizer}}
+
+\textbf{Nhiệm vụ:} Điều phối toàn bộ chu trình suy luận 18 tầng qua 16 trạng thái mã hóa 4-bit (\texttt{"0000"}--\texttt{"1111"}), thực hiện bắt tay nạp trọng số từng tầng với Host qua \texttt{2-FF Synchronizer}, và phát xung điều khiển 1-chu-kỳ/MAC kèm 2 nhịp \texttt{MAC\_FLUSH} và 3 nhịp \texttt{POST\_FLUSH}.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{0.92}
+  \caption{Bảng chuyển trạng thái và giải mã tín hiệu điều khiển của \texttt{Controller} (FSM 16 trạng thái V2 --- $100$\,MHz).}
+  \label{tab:fsm16}
+  \begin{tabularx}{\linewidth}{C{0.7cm} C{1.1cm} L{2.4cm} L{5.4cm} Y}
+    \toprule
+    \textbf{Bước} & \textbf{Mã 4b} & \textbf{Tên trạng thái} & \textbf{Tín hiệu Control tích cực (\texttt{:= '1'})} & \textbf{Chuyển trạng thái kế tiếp} \\
+    \midrule
+    \texttt{1:} & \texttt{"0000"} & \texttt{S\_RESET} & \texttt{Reg\_clr, Pipe\_clr} (\texttt{Done\_o:='0', Load\_Req\_o:='0'}) & $\rightarrow$ \texttt{"0001"} \\
+    \texttt{2:} & \texttt{"0001"} & \texttt{S\_WAIT\_START} & \texttt{Img\_sel} \emph{(Host nạp ảnh vào Bank A trước \texttt{Start})} & \texttt{Start\_sync='1'} $\rightarrow$ \texttt{"0010"}; ngược lại giữ \\
+    \texttt{3:} & \texttt{"0010"} & \texttt{S\_INIT\_NET} & \texttt{Layer\_clr, Bank\_clr} (\texttt{Img\_sel:='0'}) & $\rightarrow$ \texttt{"0011"} \\
+    \texttt{4:} & \texttt{"0011"} & \texttt{S\_LOAD\_CFG} & \texttt{Cfg\_ld, Coord\_clr, Load\_Req\_o} (\texttt{w/p\_wr\_clr<=Cfg\_ld}) & $\rightarrow$ \texttt{"0100"} \\
+    \texttt{5:} & \texttt{"0100"} & \texttt{S\_WAIT\_LOAD} & \texttt{Load\_Req\_o} \emph{(nhận \texttt{Wgt/Prm\_Valid\_i})} & \texttt{Load\_Done\_rise='1'} $\rightarrow$ \texttt{"0101"}; ngược lại giữ \\
+    \texttt{6:} & \texttt{"0101"} & \texttt{S\_CLR\_ACC} & \texttt{PE\_clr, Step\_clr, Lane\_clr, Flush\_clr} & $\rightarrow$ \texttt{"0110"} \\
+    \texttt{7:} & \texttt{"0110"} & \textbf{\texttt{S\_MAC\_RUN}} & \texttt{AGU\_en, PE\_en, Step\_inc, Flush\_clr} & \texttt{Mac\_done='1'} $\rightarrow$ \texttt{"0111"}; \texttt{'0'} giữ \texttt{"0110"} \\
+    \texttt{8:} & \texttt{"0111"} & \textbf{\texttt{S\_MAC\_FLUSH}} & \texttt{PE\_en, Flush\_inc} (\texttt{AGU\_en:='0'}) & \texttt{Flush2\_done='1'} $\rightarrow$ \texttt{"1000"}; \texttt{'0'} giữ \texttt{"0111"} \\
+    \texttt{9:} & \texttt{"1000"} & \textbf{\texttt{S\_POST\_RUN}} & \texttt{Post\_en, Pipe\_en, Lane\_inc, Flush\_clr} & \texttt{Post\_done='1'} $\rightarrow$ \texttt{"1001"}; \texttt{'0'} giữ \texttt{"1000"} \\
+    \texttt{10:} & \texttt{"1001"} & \textbf{\texttt{S\_POST\_FLUSH}} & \texttt{Pipe\_en, Flush\_inc} (\texttt{Post\_en:='0'}) & \texttt{Flush3\_done='1'} $\rightarrow$ \texttt{"1010"}; \texttt{'0'} giữ \texttt{"1001"} \\
+    \texttt{11:} & \texttt{"1010"} & \texttt{S\_WRITE\_OUT} & \texttt{Out\_we, Coord\_inc, Skip\_we:=save\_skip, Emb\_we:=is\_L18} & $\rightarrow$ \texttt{"1011"} \\
+    \texttt{12:} & \texttt{"1011"} & \texttt{S\_CHK\_LAYER} & \emph{(Kiểm tra \texttt{Layer\_done})} & \texttt{Layer\_done='1'} $\rightarrow$ \texttt{"1100"}; \texttt{'0'} $\rightarrow$ \texttt{"0101"} \\
+    \texttt{13:} & \texttt{"1100"} & \texttt{S\_SWAP\_BANK} & \texttt{Bank\_tgl} & $\rightarrow$ \texttt{"1101"} \\
+    \texttt{14:} & \texttt{"1101"} & \texttt{S\_CHK\_ALL} & Nếu \texttt{All\_done='0'}: bật \texttt{Layer\_inc} & \texttt{All\_done='1'} $\rightarrow$ \texttt{"1110"}; \texttt{'0'} $\rightarrow$ \texttt{"0011"} \\
+    \texttt{15:} & \texttt{"1110"} & \texttt{S\_DONE} & \texttt{Done\_o} & $\rightarrow$ \texttt{"1111"} \\
+    \texttt{16:} & \texttt{"1111"} & \texttt{S\_WAIT\_DROP} & \texttt{Done\_o} \emph{(giữ cờ xong)} & \texttt{Start\_sync='0'} $\rightarrow$ \texttt{"0000"}; \texttt{'1'} giữ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{verifybox}{Chương 4: Kiểm chứng tổng tài nguyên 10 khối chức năng trên \texttt{XC7S25}}
+\begin{itemize}[itemsep=1pt, topsep=1pt]
+  \item \textbf{Tổng DSP48E1:} $8$ (\texttt{PE\_Array\_8DSP}) $+ 2$ (\texttt{Post\_Proc\_2DSP}) $+ 0$ (\texttt{AGU}) $= \mathbf{10 / 80\;\text{DSP48E1}\;(12{,}5\%)}$.
+  \item \textbf{Tổng RAMB36E1:} $8{,}0$ (\texttt{Ping-Pong}) $+ 8{,}0$ (\texttt{Weight Buffer}) $+ 1{,}0$ (\texttt{Param Buffer}) $+ 1{,}0$ (\texttt{Skip BRAM}) $+ 0$ (\texttt{ROM/Emb}) $= \mathbf{18{,}0 / 45\;\text{RAMB36E1}\;(40{,}0\%)}$.
+  \item \textbf{Khớp giao diện liên khối:} Mọi tín hiệu Control xuất từ \texttt{Controller} và 6 cờ Status từ \texttt{AGU/Comparators} đều có điểm nối 1-đối-1 trên \textbf{Hình~\ref{fig:datapath_v2}} và \textbf{Hình~\ref{fig:controller_cdc}}, không còn tín hiệu treo hoặc thiếu chân \texttt{Valid}.
+\end{itemize}
+\end{verifybox}
+
+% ==================== CHAPTER 5 ====================
+\newpage
+\section{Kiểm chứng tổng thể, Mã nguồn VHDL-2008 và Kế hoạch kiểm thử Vivado}
+
+\subsection{Ma trận tự kiểm chứng tính xác thực toàn bộ thiết kế}
+
+Bảng~\ref{tab:audit_matrix} tổng kết kết quả rà soát chéo toàn bộ công thức, thông số phần cứng và kiến thức FPGA đã trình bày trong báo cáo trước khi triển khai tổng hợp trên AMD Vivado.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \caption{Ma trận kiểm chứng tính xác thực xuyên suốt các bước thiết kế.}
+  \label{tab:audit_matrix}
+  \begin{tabularx}{\linewidth}{L{3.0cm} L{4.2cm} Y C{1.5cm}}
+    \toprule
+    \textbf{Hạng mục kiểm chứng} & \textbf{Nguồn đối chiếu chuẩn} & \textbf{Giá trị / Quy tắc xác nhận} & \textbf{Trạng thái} \\
+    \midrule
+    Công thức Requantize, PReLU, Residual & \texttt{train\_qat\_int8.py} (mô hình vàng QAT Full-INT8) & \texttt{SymRound >> 16}; PReLU trước Clamp; Residual Clamp trước Add (\texttt{>> 15}). & \textbf{ĐẠT} \\
+    Thông số 18 tầng & \texttt{hardware\_export\_s2d/}\allowbreak\texttt{quant\_params.json} & $217.952$\,B Weight, max $32.768$\,B/tầng, $2.528$ kênh, $6.422.528$ MAC. & \textbf{ĐẠT} \\
+    Không tràn bit bộ nhân \texttt{DSP48E1} & Tính toán biên độ cực đại & $|\text{acc}|_{\max} = 4.192.995 < 2^{22}$ ($\le 25$b); $M \le 2914$ ($\le 18$b). & \textbf{ĐẠT} \\
+    Độ trễ ống & Biểu đồ chu kỳ Hình~\ref{fig:mac_internal} và \ref{fig:post_internal} & MAC 3 tầng $= N+2$ clk; Post 4 tầng $= 8+3=11$ clk (0 off-by-one). & \textbf{ĐẠT} \\
+    Đóng timing $100$\,MHz & Đặc tính \texttt{XC7S25-1} (\texttt{DS189/UG479}) & MAC $< 6{,}8$\,ns; Post P3 $\approx 7{,}5\text{--}8{,}5$\,ns ($< 10{,}0$\,ns), dự kiến $WNS \ge 0$\,ns. & \textbf{ĐẠT*} \\
+    CDC \& Suy luận BRAM/DSP & Chuẩn RTL AMD Vivado (\texttt{UG473}) & 2-FF Sync (\texttt{ASYNC\_REG}) + cạnh lên \texttt{Load\_Done\_rise}; Sync Reset; No-Reset BRAM. & \textbf{ĐẠT} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  {\footnotesize\itshape (*) Lưu ý trung thực: Giá trị độ trễ theo tầng là ước lượng từ đặc tính silicon Spartan-7 \texttt{-1}; con số \texttt{WNS} tuyệt đối (đặc biệt tầng P3) cần được chốt lại bằng báo cáo Static Timing Analysis (STA) sau Place \& Route trên Vivado.}
+\end{table}
+
+\subsection{Mã khung VHDL-2008 tổng hợp được cho \texttt{tmfn\_controller.vhd}}
+
+Toàn bộ mã RTL tuân thủ chuẩn \textbf{VHDL-2008}, sử dụng thư viện chuẩn \texttt{ieee.std\_logic\_1164} và \texttt{ieee.numeric\_std} (tuyệt đối không dùng \texttt{std\_logic\_arith}). Khối \texttt{tmfn\_controller.vhd} dưới đây thể hiện trực tiếp \textbf{Hình~\ref{fig:fsm_v2}} và \textbf{Hình~\ref{fig:controller_cdc}} (tại Top-Level đấu nối trực tiếp \texttt{w\_wr\_clr <= Cfg\_ld}, \texttt{p\_wr\_clr <= Cfg\_ld}, \texttt{img\_wr\_clr <= Reg\_clr}):
+
+\begin{lstlisting}[language=VHDL, basicstyle=\ttfamily\scriptsize, caption={Mã nguồn VHDL-2008 tổng hợp cho \texttt{tmfn\_controller.vhd} (2-FF Sync + bắt cạnh lên \texttt{Load\_Done} + 16 trạng thái $100$\,MHz).}]
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity tmfn_controller is
+  port (
+    CLK, Ext_RST_i, Start_i, Load_Done_i            : in  std_logic;
+    Mac_done, Flush2_done, Post_done, Flush3_done   : in  std_logic;
+    Layer_done, All_done, Save_skip_i, Is_L18_i     : in  std_logic;
+    Load_Req_o, Done_o, RST_sync_o, Img_sel         : out std_logic;
+    Reg_clr, Pipe_clr, Layer_clr, Layer_inc         : out std_logic;
+    Bank_clr, Bank_tgl, Cfg_ld, Coord_clr, Coord_inc: out std_logic;
+    Step_clr, Step_inc, Lane_clr, Lane_inc          : out std_logic;
+    Flush_clr, Flush_inc, PE_clr, PE_en, AGU_en     : out std_logic;
+    Post_en, Pipe_en, Out_we, Skip_we, Emb_we       : out std_logic
+  );
+end entity;
+architecture rtl of tmfn_controller is
+  signal curr_q, next_i     : std_logic_vector(3 downto 0);
+  signal start_ff, ldone_ff : std_logic_vector(1 downto 0) := "00";
+  signal rst_ff             : std_logic_vector(1 downto 0) := "11";
+  signal ldone_d, ldone_rise: std_logic := '0';
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of start_ff, ldone_ff, rst_ff : signal is "TRUE";
+begin
+  RST_sync_o <= rst_ff(1);
+  ldone_rise <= ldone_ff(1) and (not ldone_d);
+  -- 1) 2-FF Synchronizers (Host CDC -> 100 MHz) + Rising-Edge + State Reg 4-bit
+  p_seq : process(CLK)
+  begin
+    if rising_edge(CLK) then
+      start_ff <= start_ff(0) & Start_i;
+      ldone_ff <= ldone_ff(0) & Load_Done_i;
+      ldone_d  <= ldone_ff(1);
+      rst_ff   <= rst_ff(0)   & Ext_RST_i;
+      if rst_ff(1) = '1' then
+        curr_q <= "0000";
+      else
+        curr_q <= next_i;
+      end if;
+    end if;
+  end process;
+  -- 2) Combinational Logic (Default '0' -> Latch-Free, 1-Cycle/MAC + Pipeline Flush)
+  p_comb : process(all)
+  begin
+    next_i <= curr_q;
+    Load_Req_o <= '0'; Done_o <= '0'; Img_sel <= '0'; Reg_clr <= '0'; Pipe_clr <= '0';
+    Layer_clr <= '0'; Layer_inc <= '0'; Bank_clr <= '0'; Bank_tgl <= '0';
+    Cfg_ld <= '0'; Coord_clr <= '0'; Coord_inc <= '0';
+    Step_clr <= '0'; Step_inc <= '0'; Lane_clr <= '0'; Lane_inc <= '0';
+    Flush_clr <= '0'; Flush_inc <= '0';
+    PE_clr <= '0'; PE_en <= '0'; AGU_en <= '0'; Post_en <= '0'; Pipe_en <= '0';
+    Out_we <= '0'; Skip_we <= '0'; Emb_we <= '0';
+
+    case curr_q is
+      when "0000" => Reg_clr <= '1'; Pipe_clr <= '1'; next_i <= "0001";
+      when "0001" => Img_sel <= '1';
+                     if start_ff(1) = '1' then next_i <= "0010"; end if;
+      when "0010" => Layer_clr <= '1'; Bank_clr <= '1'; next_i <= "0011";
+      when "0011" => Cfg_ld <= '1'; Coord_clr <= '1'; Load_Req_o <= '1'; next_i <= "0100";
+      when "0100" => Load_Req_o <= '1';
+                     if ldone_rise = '1' then next_i <= "0101"; end if;
+      when "0101" => PE_clr <= '1'; Step_clr <= '1'; Lane_clr <= '1'; Flush_clr <= '1';
+                     next_i <= "0110";
+      when "0110" => AGU_en <= '1'; PE_en <= '1'; Step_inc <= '1'; Flush_clr <= '1';
+                     if Mac_done = '1' then next_i <= "0111"; end if;
+      when "0111" => PE_en <= '1'; Flush_inc <= '1';
+                     if Flush2_done = '1' then Flush_clr <= '1'; next_i <= "1000"; end if;
+      when "1000" => Post_en <= '1'; Pipe_en <= '1'; Lane_inc <= '1'; Flush_clr <= '1';
+                     if Post_done = '1' then next_i <= "1001"; end if;
+      when "1001" => Pipe_en <= '1'; Flush_inc <= '1';
+                     if Flush3_done = '1' then next_i <= "1010"; end if;
+      when "1010" => Out_we <= '1'; Coord_inc <= '1';
+                     Skip_we <= Save_skip_i; Emb_we <= Is_L18_i; next_i <= "1011";
+      when "1011" => if Layer_done = '1' then next_i <= "1100"; else next_i <= "0101"; end if;
+      when "1100" => Bank_tgl <= '1'; next_i <= "1101";
+      when "1101" => if All_done = '1' then next_i <= "1110";
+                     else Layer_inc <= '1'; next_i <= "0011"; end if;
+      when "1110" => Done_o <= '1'; next_i <= "1111";
+      when "1111" => Done_o <= '1'; if start_ff(1) = '0' then next_i <= "0000"; end if;
+      when others => next_i <= "0000";
+    end case;
+  end process;
+end architecture;
+\end{lstlisting}
+
+\subsection{Kế hoạch kiểm chứng 3 cấp độ trên AMD Vivado (\texttt{XC7S25CSGA225-1})}
+
+\begin{enumerate}
+  \item \textbf{Mô phỏng đơn vị (Unit Self-Checking Testbench):} Kiểm chứng riêng \texttt{PE\_Array\_8DSP} ($N+2$ chu kỳ, kiểm tra 2 nhịp đầu không cộng rác và nhịp cuối không rơi mẫu), hàm \texttt{SymRoundShift} (trường hợp biên dương, âm, đúng $-0{,}5$), thứ tự PReLU trước Clamp, và Residual Add Clamp trước khi cộng \texttt{Skip}.
+  \item \textbf{Mô phỏng toàn mạng Bit-Exact (Full-Network Testbench):} Nạp trực tiếp ảnh kiểm thử, trọng số và tham số từ \texttt{hardware\_export\_s2d/} qua mô hình Host mô phỏng bắt tay \texttt{Load\_Req\_o / Load\_Done\_i + Valid} và đọc 16 từ qua \texttt{Emb\_Addr\_i}, so sánh từng tầng và vector đầu ra $128$\,B với \texttt{golden\_vectors/} --- tiêu chuẩn đạt: \textbf{$0/128$ byte sai lệch}.
+  \item \textbf{Tổng hợp \& Đóng định thời (Synthesis, Implementation \& STA):} Áp dụng ràng buộc \texttt{create\_clock -period 10.000 [get\_ports CLK]} ($100$\,MHz), xác nhận báo cáo Vivado đạt \textbf{\texttt{WNS >= 0 ns}}, \textbf{$10/80$\,\texttt{DSP48E1}}, \textbf{$18{,}0/45$\,\texttt{RAMB36E1}} và kiểm tra cảnh báo CDC/Latch bằng \texttt{report\_cdc} và \texttt{report\_methodology}.
+\end{enumerate}
+
+\subsection{Tài liệu tham khảo}
+
+\begin{enumerate}[label={[\arabic*]}, itemsep=2pt, topsep=3pt]
+  \item \textbf{AMD Xilinx DS189}, \emph{Spartan-7 FPGAs Data Sheet: DC and AC Switching Characteristics}, v1.13 (đặc tính trễ silicon speed grade \texttt{-1}, gói \texttt{XC7S25CSGA225}: $80$ DSP48E1, $45$ RAMB36E1, $150$ User I/O).
+  \item \textbf{AMD Xilinx UG473}, \emph{7 Series FPGAs Memory Resources User Guide} (kiến trúc đọc đồng bộ 1 chu kỳ \texttt{RAMB36E1}, chế độ SDP 64/72-bit và quy tắc suy luận BRAM không reset).
+  \item \textbf{AMD Xilinx UG479}, \emph{7 Series DSP48E1 Slice User Guide} (bộ nhân $25 \times 18$-bit có dấu, thanh ghi ống nội bộ \texttt{MREG}/\texttt{PREG} và bộ cộng 48-bit \texttt{A*B + C}).
+  \item S. Chen, Y. Liu, X. Gao, Z. Han, \emph{``MobileFaceNets: Efficient CNNs for Accurate Real-Time Face Verification on Mobile Devices,''} Chinese Conference on Biometric Recognition (CCBR), 2018.
+  \item B. Jacob et al., \emph{``Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference,''} IEEE/CVF CVPR, 2018.
+  \item Hồ sơ triển khai mô hình vàng nội bộ dự án: \texttt{TinyMobileFaceNet/train\_qat\_int8.py} và dữ liệu xuất lượng tử hóa \texttt{hardware\_export\_s2d/quant\_params.json}.
+\end{enumerate}
+
+\end{document}

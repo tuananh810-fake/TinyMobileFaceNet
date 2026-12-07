@@ -120,7 +120,7 @@ Phân tích sâu kiến trúc và luồng huấn luyện của phiên bản cũ 
     W_{\text{mới}} = \frac{\gamma}{\sqrt{\sigma^2 + \epsilon}} \cdot W, \qquad
     b_{\text{mới}} = \beta - \frac{\gamma \mu}{\sqrt{\sigma^2 + \epsilon}}
     \end{equation}
-    Nhờ đó, khi triển khai suy diễn (bản \texttt{folded}), mô hình vẫn giữ \textbf{0 lớp BatchNorm}, \textbf{0\% tăng số phép nhân (MACs)}, chỉ tăng đúng $2.528$ giá trị \texttt{bias} ($+1.16\%$, tương đương $+2.47\text{ KB}$ INT8) với sai lệch đầu ra tối đa chỉ $3.28 \times 10^{-7}$.
+    Nhờ đó, khi triển khai suy diễn (bản \texttt{folded}), mô hình vẫn giữ \textbf{0 lớp BatchNorm}, \textbf{0\% tăng số phép nhân (MACs)}, chỉ tăng đúng $2.528$ giá trị \texttt{bias} ($+1.16\%$ số tham số; lưu ở chuẩn \texttt{INT32} trên phần cứng chiếm $9.88\text{ KB}$) với sai lệch đầu ra tối đa chỉ $3.28 \times 10^{-7}$.
 
     \item \textbf{Nâng cấp tiền xử lý từ Haar Cascade sang căn chỉnh 5 điểm RetinaFace:}
     Tầng \texttt{GDConv $4 \times 4$} gán trọng số không gian cố định cho 16 ô lưới của khuôn mặt. Tuy nhiên, Haar Cascade chỉ cắt khung chữ nhật thô, thường xuyên bị lệch góc nghiêng và trượt sang cắt tâm cố định ở $\sim 15\text{--}20\%$ ảnh khó. Bản v2 thay bằng bộ dò \textbf{RetinaFace} định vị chính xác 5 điểm mốc giải phẫu (mắt trái, mắt phải, đầu mũi, khóe miệng trái, khóe miệng phải) và áp dụng phép biến đổi đồng dạng (\textit{Similarity Transform}) chuẩn ArcFace về $112 \times 112$, đảm bảo ngũ quan luôn cố định đúng tọa độ lưới trước khi co về $32 \times 32$.
@@ -141,6 +141,7 @@ Phân tích sâu kiến trúc và luồng huấn luyện của phiên bản cũ 
 \caption{So sánh tổng thể giữa MobileFaceNet gốc, Tiny-MobileFaceNet v1 và bản nâng cấp v2}
 \label{tab:arch_compare}
 \vspace{0.3em}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccc}
 \toprule
 \textbf{Tiêu chí kỹ thuật} & \textbf{MobileFaceNet} & \textbf{Tiny-MFN v1 (Cũ)} & \textbf{Tiny-MFN v2 (Nâng cấp)} \\
@@ -153,10 +154,11 @@ BatchNorm lúc suy diễn & Có & 0 lớp & \textbf{0 lớp (sau BN Folding)} \\
 Tiền xử lý căn chỉnh mặt & 5 điểm (MTCNN/Retina) & Haar Cascade & \textbf{RetinaFace 5 điểm} \\
 Hàm mất mát chưng cất & ArcFace (Supervised) & Cosine + MSE (trùng lặp) & \textbf{Cosine + Pairwise RKD} \\
 Tổng số tham số suy diễn & $\approx 1.000.000$ & $217.088$ & \textbf{$219.616$ ($+1.16\%$)} \\
-Dung lượng trọng số (INT8) & $\approx 1.000\text{ KB}$ & $212.00\text{ KB}$ & \textbf{$214.47\text{ KB}$ ($+2.47\text{ KB}$)} \\
+Dung lượng trọng số Conv+PReLU (INT8) & $\approx 1.000\text{ KB}$ & $212.00\text{ KB}$ & \textbf{$212.00\text{ KB}$ + $9.88\text{ KB}$ Bias (INT32)} \\
 Độ chính xác 10-Fold LFW & $\sim 99.2\%$ & $90.45\%$ (2.338 ep) & \textbf{95.68\% (chỉ 60 ep)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 % ==============================================================================
@@ -223,6 +225,7 @@ Toàn bộ các thí nghiệm được chạy trên cùng phần cứng GPU NVID
 \caption{Bảng so sánh thực nghiệm các phương án nâng cấp trên chuẩn 10-Fold LFW (6.000 cặp)}
 \label{tab:ab_results}
 \vspace{0.3em}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Phương án triển khai} & \textbf{Epochs} & \textbf{Accuracy (\%)} & \textbf{ROC AUC} & \textbf{EER (\%)} & \textbf{So với Baseline} \\
@@ -235,7 +238,8 @@ Baseline (No-BN + Haar Cascade) & 2.338 & $90.45 \pm 1.12$ & $0.9603$ & $10.12$ 
 \quad Bản gập BN (\texttt{fold\_bn()}, Zero-BN) & — & \textbf{95.68 $\pm$ 0.95} & \textbf{0.9908} & \textbf{4.32} & \textbf{0.00\% suy hao} \\
 \quad Chuẩn lưới $0.01$ (\texttt{train\_lfw\_distill}) & — & \textbf{95.55 $\pm$ 0.98} & \textbf{0.9908} & \textbf{4.32} & Nhiều fold đạt $97.00\text{--}97.17\%$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[H]
@@ -266,29 +270,32 @@ Một câu hỏi kỹ thuật then chốt đặt ra là: \textit{``Liệu các n
 \caption{Đánh giá tài nguyên phần cứng của Tiny-MobileFaceNet nâng cấp (sau BN Folding)}
 \label{tab:hw_feasibility}
 \vspace{0.3em}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcc}
 \toprule
 \textbf{Thông số tài nguyên phần cứng} & \textbf{Giá trị đo đạc} & \textbf{Mức độ khả thi} \\
 \midrule
 Kích thước đầu vào (Input Tensor) & $32 \times 32 \times 3$ ($3.072\text{ bytes}$) & Rất thấp (giảm $12.2\times$ so với $112 \times 112$) \\
 Tổng số tham số sau BN Folding & $219.616$ params ($+2.528$ bias) & Chỉ tăng $+1.16\%$ so với bản cũ \\
-Dung lượng Weight RAM (INT8) & $\mathbf{214.47\text{ KB}}$ & Gọn trong SRAM / BRAM nội (Zero DRAM) \\
-Bộ đệm Feature Map lớn nhất (Ping-Pong) & $16 \times 16 \times 32 = 8.192\text{ bytes}$ & Chỉ tốn $8\text{ KB}$ / bank (16 KB cho 2 bank) \\
+Dung lượng trọng số (INT8) & $\mathbf{210.31\text{ KB}}$ Conv + $1.69\text{ KB}$ PReLU & Nạp từng tầng qua Weight Buffer $32\text{ KB}$ trên XC7S25 \\
+Dung lượng Bias (INT32) & $2.528 \times 4\text{ B} = \mathbf{9.88\text{ KB}}$ & Gọn trong Param Buffer (1 BRAM nạp từng tầng) \\
+Bộ đệm Feature Map lớn nhất (Ping-Pong) & $16 \times 16 \times 64 = 16.384\text{ bytes}$ (\texttt{L04}, \texttt{L10}) & Chỉ tốn $16\text{ KB}$ / bank ($32\text{ KB}$ cho 2 bank) \\
 Số lớp BatchNorm khi suy diễn & \textbf{0 lớp (Zero-BN)} & Không cần mạch chia và căn bậc hai \\
 Phép toán cơ bản (Datapath) & MAC $3 \times 3$ / $1 \times 1$ + Cộng Bias + PReLU & Ánh xạ trực tiếp lên mảng DSP INT8 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{enumerate}
-    \item \textbf{Tính khả thi về bộ nhớ trọng số (Weight Memory $\approx 214.47\text{ KB}$ INT8):}
-    Nhờ kỹ thuật BN Folding, toàn bộ trọng số của phiên bản 95.68\% chỉ tăng thêm đúng $2.47\text{ KB}$ ($2.528$ giá trị \texttt{bias}) so với bản cũ $212.00\text{ KB}$. Mức dung lượng $214.47\text{ KB}$ này hoàn toàn nằm gọn trong bộ nhớ nội SRAM của các dòng vi điều khiển tầm trung (như STM32H7, ESP32-S3, Cortex-M55) hoặc khối Block RAM (BRAM) nội của các dòng FPGA cỡ nhỏ mà không cần chip nhớ DRAM ngoài (Zero External DRAM).
+    \item \textbf{Tính khả thi về bộ nhớ trọng số ($210.31\text{ KB}$ Conv INT8 + $1.69\text{ KB}$ PReLU + $9.88\text{ KB}$ Bias INT32):}
+    Nhờ kỹ thuật BN Folding, toàn bộ mạng chỉ tăng thêm $2.528$ giá trị \texttt{bias} ($+1.16\%$ tham số; $9.88\text{ KB}$ ở định dạng \texttt{INT32} chống tràn khi cộng vào thanh ghi tích lũy 32-bit). Mức tổng dung lượng trọng số $\approx 212\text{ KB}$ này gọn nhẹ cho SRAM của vi điều khiển tầm trung (STM32H7, ESP32-S3, Cortex-M55); còn trên FPGA cỡ nhỏ AMD Spartan-7 XC7S25 (tổng $45\text{ RAMB36E1} \approx 202.5\text{ KB}$), trọng số được nạp trực tiếp từng tầng từ Host qua bộ đệm \texttt{Weight Buffer} $32\text{ KB}$ (tầng lớn nhất đúng $32.768\text{ B}$), giữ tổng BRAM toàn chip ở mức thấp ($18.0/45$ BRAM).
 
     \item \textbf{Tính khả thi về khối tính toán (Zero-BN Datapath):}
-    Trong thiết kế vi mạch số (RTL/ASIC/FPGA), tầng BatchNorm là một trong những khối tốn diện tích nhất vì đòi hỏi phép chia dấu phẩy động và căn bậc hai. Bằng cách gập hoàn toàn BatchNorm thành \texttt{Conv2d + Bias}, khối phần cứng chỉ cần \textbf{nạp trước giá trị \texttt{bias} vào thanh ghi tích lũy (Accumulator)} trước khi thực hiện vòng lặp nhân-cộng (MAC). Điều này không tốn thêm bất kỳ bộ nhân DSP nào và không làm tăng số chu kỳ xung nhịp (latency).
+    Trong thiết kế vi mạch số (RTL/ASIC/FPGA), tầng BatchNorm là một trong những khối tốn diện tích nhất vì đòi hỏi phép chia dấu phẩy động và căn bậc hai. Bằng cách gập hoàn toàn BatchNorm thành \texttt{Conv2d + Bias}, khối phần cứng chỉ cần \textbf{cộng trực tiếp giá trị \texttt{bias} (INT32) vào kết quả tích lũy} mà không tốn thêm bất kỳ bộ nhân DSP nào và không làm tăng số chu kỳ MAC.
 
-    \item \textbf{Tính khả thi về bộ nhớ đệm trung gian (Line Buffer \& Ping-Pong RAM):}
-    Bản nâng cấp giữ nguyên hoàn toàn cấu trúc kênh và độ phân giải $32 \times 32$ ở mọi tầng. Do đó, kích thước bộ đệm dòng (Line Buffer $3 \times 3$) và bộ nhớ đệm trung gian Ping-Pong RAM (tối đa $16 \times 16 \times 32 = 8\text{ KB}$ ở tầng Stem) không hề thay đổi so với thiết kế gốc.
+    \item \textbf{Tính khả thi về bộ nhớ đệm trung gian (Ping-Pong RAM):}
+    Bản nâng cấp giữ nguyên hoàn toàn cấu trúc kênh và độ phân giải $32 \times 32$ ở mọi tầng. Do đó, bộ nhớ đệm trung gian Ping-Pong RAM có mức đỉnh không đổi là $16\text{ KB}$ / bank (tại tầng \texttt{L04\_s1\_exp}: $16 \times 16 \times 64 = 16.384\text{ B}$ và \texttt{L10\_s3\_exp}: $8 \times 8 \times 256 = 16.384\text{ B}$, tương đương $32\text{ KB}$ cho 2 bank).
 
     \item \textbf{Tính khả thi về lượng tử hóa (INT8 Quantization):}
     Hàm kích hoạt PReLU với hệ số nhánh âm sau huấn luyện có thể lượng tử hóa về số nguyên 8-bit hoặc xấp xỉ dịch bit phải cố định (\texttt{>> 2}). Việc có BatchNorm lúc train còn giúp phân phối trọng số và kích hoạt giữa các kênh đồng đều hơn, giảm hiện tượng ngoại lai (\textit{outliers}) và giúp quá trình lượng tử hóa INT8 ít bị suy hao độ chính xác hơn so với mô hình không có BN.
@@ -302,6 +309,6 @@ Phép toán cơ bản (Datapath) & MAC $3 \times 3$ / $1 \times 1$ + Cộng Bias
 \end{enumerate}
 
 \subsection{Kết luận chung}
-Qua quá trình nâng cấp có hệ thống và kiểm chứng thực nghiệm nghiêm ngặt trên chuẩn 10-Fold LFW (6.000 cặp), mô hình \textbf{Tiny-MobileFaceNet} đã vượt qua giới hạn $90.45\%$ ban đầu để đạt độ tin cậy xuất sắc \textbf{95.68\% Accuracy}, \textbf{AUC = 0.9908}, và \textbf{EER = 4.32\%}. Đặc biệt, nhờ kỹ thuật gập BatchNorm (\textbf{BN Folding}), toàn bộ mức tăng $+5.23\%$ độ chính xác này chỉ đánh đổi đúng $+1.16\%$ dung lượng trọng số ($214.47\text{ KB}$ INT8) và $0\%$ độ phức tạp tính toán khi suy diễn — khẳng định tính khả thi rất cao để triển khai thực tế lên các hệ thống nhúng và bộ tăng tốc phần cứng chuyên dụng.
+Qua quá trình nâng cấp có hệ thống và kiểm chứng thực nghiệm nghiêm ngặt trên chuẩn 10-Fold LFW (6.000 cặp), mô hình \textbf{Tiny-MobileFaceNet} đã vượt qua giới hạn $90.45\%$ ban đầu để đạt độ tin cậy xuất sắc \textbf{95.68\% Accuracy}, \textbf{AUC = 0.9908}, và \textbf{EER = 4.32\%}. Đặc biệt, nhờ kỹ thuật gập BatchNorm (\textbf{BN Folding}), toàn bộ mức tăng $+5.23\%$ độ chính xác này chỉ đánh đổi đúng $+1.16\%$ số tham số ($210.31\text{ KB}$ Conv INT8 + $1.69\text{ KB}$ PReLU + $9.88\text{ KB}$ Bias INT32) và $0\%$ độ phức tạp tính toán khi suy diễn — khẳng định tính khả thi rất cao để triển khai thực tế lên các hệ thống nhúng và bộ tăng tốc phần cứng chuyên dụng.
 
 \end{document}

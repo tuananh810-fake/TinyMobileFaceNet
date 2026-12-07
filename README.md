@@ -99,10 +99,14 @@ Dự án đi kèm notebook **`TinyMobileFaceNet_LFW_Colab_Training.ipynb`** giú
 
 ---
 
-## 📄 Báo cáo kỹ thuật chi tiết
+## 📄 Báo cáo kỹ thuật & Sơ đồ RTL chi tiết
+- **Báo cáo thiết kế hướng dẫn RTL 100 MHz (28 trang, 8 PE + 2 Post-Proc = 10 DSP48E1, Pipeline Cấp 1+2, PDF + LaTeX):**
+  👉 [docs/latex_rtl_report_100mhz/Bao_Cao_Thiet_Ke_RTL_TinyMobileFaceNet_100MHz.pdf](docs/latex_rtl_report_100mhz/Bao_Cao_Thiet_Ke_RTL_TinyMobileFaceNet_100MHz.pdf)
+- **Bộ 3 sơ đồ kiến trúc Editorial (Datapath · FSMD · FSM V2 @ 100 MHz, PNG/SVG/HTML):**
+  👉 [Datapath V2](docs/editorial_diagrams/tmfn_datapath_v2_editorial.png) · [FSMD V2](docs/editorial_diagrams/tmfn_fsmd_v2_editorial.png) · [FSM V2 (16 trạng thái)](docs/editorial_diagrams/tmfn_fsm_v2_editorial.png)
 - **Báo cáo nâng cấp Space-to-Depth & Full-INT8 cho FPGA Spartan-7 (7 trang, PDF + LaTeX):**
   👉 [docs/Bao_Cao_Cap_Nhat_TinyMobileFaceNet_S2D_INT8.pdf](docs/Bao_Cao_Cap_Nhat_TinyMobileFaceNet_S2D_INT8.pdf)
-- **Báo cáo kiểm tra tính tin cậy bản cơ sở:**
+- **Báo cáo kiểm tra tính tin cậy bản cơ sở (PDF + LaTeX):**
   👉 [docs/Kiem_Tra_Tinh_Tin_Cay_TinyMobileFaceNet.pdf](docs/Kiem_Tra_Tinh_Tin_Cay_TinyMobileFaceNet.pdf)
 
 ---

@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1060">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+  </defs>
+  <rect width="1480" height="1060" fill="#FFFFFF"/>
+  <text x="740" y="28" text-anchor="middle" font-size="18.5" font-weight="700" fill="#111111">DATAPATH V2 HOÀN CHỈNH — PIPELINE CẤP 1+2 (MAC 3-TẦNG + POST 4-TẦNG · 100 MHz)</text>
+
+  <g transform="translate(0, 42)">
+  <rect x="148" y="42" width="1294" height="926" fill="#FAFAFA" stroke="#111111" stroke-width="2.2"/>
+  <text x="1426" y="952" text-anchor="end" font-size="17.5" font-weight="700" fill="#111111">Datapath V2 (100 MHz · &lt; 8,5 ns/tầng)</text>
+
+  <!-- External Inputs + Valid -->
+  <line x1="258" y1="2" x2="258" y2="74" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <text x="270" y="18" font-size="12" font-weight="700">Img_Data_i (/64)</text>
+  <text x="270" y="33" font-size="10.5" font-style="italic">+ Img_Valid_i</text>
+
+  <line x1="600" y1="2" x2="600" y2="162" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <text x="612" y="18" font-size="12" font-weight="700">Wgt_Data_i (/64)</text>
+  <text x="612" y="33" font-size="10.5" font-style="italic">+ Wgt_Valid_i</text>
+
+  <line x1="895" y1="2" x2="895" y2="162" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <text x="907" y="18" font-size="12" font-weight="700">Prm_Data_i (/72)</text>
+  <text x="907" y="33" font-size="10.5" font-style="italic">+ Prm_Valid_i</text>
+
+  <!-- Mux 1 -->
+  <polygon points="212,76 400,76 370,124 242,124" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <text x="258" y="93" text-anchor="middle" font-size="11.5" font-weight="700">1</text>
+  <text x="354" y="93" text-anchor="middle" font-size="11.5" font-weight="700">0</text>
+  <text x="306" y="114" text-anchor="middle" font-size="13" font-weight="700">2×1 Mux (Act_In)</text>
+  <line x1="164" y1="100" x2="224" y2="100" stroke="#111111" stroke-width="1.6" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+  <text x="138" y="104" text-anchor="end" font-size="12" font-weight="700">Img_sel</text>
+
+  <!-- 4 Sync BRAM Banks -->
+  <rect x="202" y="164" width="210" height="102" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="202,236 216,245 202,254" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="307" y="181" text-anchor="middle" font-size="10.8" font-weight="700">D (64b · Sync 1-clk · No RST)</text>
+  <text x="307" y="204" text-anchor="middle" font-size="13.5" font-weight="700">1. Ping-Pong BRAM</text>
+  <text x="307" y="222" text-anchor="middle" font-size="11.2">Bank A + B (2×16 KB · 8 RAMB36)</text>
+  <text x="307" y="254" text-anchor="middle" font-size="11" font-weight="700">Q (Act_64b · Tầng M2)</text>
+  <line x1="307" y1="124" x2="307" y2="162" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <line x1="164" y1="196" x2="200" y2="196" stroke="#111111" stroke-width="1.6" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+  <text x="138" y="200" text-anchor="end" font-size="12" font-weight="700">Out_we</text>
+  <line x1="164" y1="220" x2="200" y2="220" stroke="#111111" stroke-width="1.6" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+  <text x="138" y="224" text-anchor="end" font-size="12" font-weight="700">Bank_sel</text>
+
+  <rect x="494" y="164" width="212" height="102" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="494,236 508,245 494,254" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="600" y="181" text-anchor="middle" font-size="10.8" font-weight="700">D (64b · Sync 1-clk · No RST)</text>
+  <text x="600" y="204" text-anchor="middle" font-size="13.5" font-weight="700">2. Weight Buffer</text>
+  <text x="600" y="222" text-anchor="middle" font-size="11.2">Nạp từng tầng (32 KB · 8 RAMB36)</text>
+  <text x="600" y="254" text-anchor="middle" font-size="11" font-weight="700">Q (Wgt_64b · Tầng M2)</text>
+
+  <rect x="790" y="164" width="210" height="102" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="790,236 804,245 790,254" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="895" y="181" text-anchor="middle" font-size="10.8" font-weight="700">D (72b · Sync 1-clk · No RST)</text>
+  <text x="895" y="204" text-anchor="middle" font-size="13.5" font-weight="700">3. Param Buffer</text>
+  <text x="895" y="222" text-anchor="middle" font-size="11.2">512×72b (1 RAMB36)</text>
+  <text x="895" y="254" text-anchor="middle" font-size="11" font-weight="700">Q (Prm_72b · Tầng P1→P2)</text>
+
+  <rect x="1110" y="164" width="220" height="102" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="1110,236 1124,245 1110,254" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="1220" y="181" text-anchor="middle" font-size="10.8" font-weight="700">D (64b · L06, L12 · No RST)</text>
+  <text x="1220" y="204" text-anchor="middle" font-size="13.5" font-weight="700">4. Skip BRAM</text>
+  <text x="1220" y="222" text-anchor="middle" font-size="11.2">Residual Stage 2 &amp; 4 (1 RAMB36)</text>
+  <text x="1220" y="254" text-anchor="middle" font-size="11" font-weight="700">Q (Skip_64b · Tầng P1→P2)</text>
+  <line x1="1034" y1="214" x2="1108" y2="214" stroke="#111111" stroke-width="1.6" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+  <text x="1070" y="205" text-anchor="middle" font-size="11.5" font-weight="700">Skip_we</text>
+
+  <!-- 5. Router Mux + Pipe_Delay_Reg -->
+  <polygon points="212,308 402,308 372,360 242,360" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <text x="307" y="331" text-anchor="middle" font-size="13" font-weight="700">5. Data Router Mux</text>
+  <text x="307" y="349" text-anchor="middle" font-size="11">Zero-Pad | 1B→8 | 8B</text>
+  <line x1="307" y1="266" x2="307" y2="306" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+
+  <!-- Pipe_Delay_Reg (Double-border dark gray Pipeline Reg!) -->
+  <rect x="202" y="390" width="210" height="48" fill="#D1D5DB" stroke="#111111" stroke-width="2.2"/>
+  <rect x="206" y="394" width="202" height="40" fill="none" stroke="#111111" stroke-width="0.9"/>
+  <polygon points="202,406 214,414 202,422" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="310" y="411" text-anchor="middle" font-size="11.5" font-weight="700">Pipe_Delay_Reg (1–2 clk)</text>
+  <text x="310" y="428" text-anchor="middle" font-size="10.2">is_pad_d1 · v_m1 → v_m2</text>
+  <line x1="307" y1="390" x2="307" y2="362" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <line x1="412" y1="414" x2="444" y2="414" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+
+  <!-- 6. PE_Array_8DSP (3-Stage MAC Pipeline!) -->
+  <rect x="446" y="298" width="308" height="148" fill="#FFFFFF" stroke="#111111" stroke-width="2.4"/>
+  <text x="600" y="319" text-anchor="middle" font-size="13.5" font-weight="700">6. PE_Array_8DSP (MAC 3-Tầng)</text>
+  <!-- MREG (Double-border pipeline reg) -->
+  <rect x="466" y="330" width="268" height="46" fill="#D1D5DB" stroke="#111111" stroke-width="2"/>
+  <rect x="470" y="334" width="260" height="38" fill="none" stroke="#111111" stroke-width="0.8"/>
+  <polygon points="466,345 478,353 466,361" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="602" y="349" text-anchor="middle" font-size="12" font-weight="700">Tầng M2: MREG[0..7] (8×16-bit)</text>
+  <text x="602" y="366" text-anchor="middle" font-size="10.2">DSP48E1 nội bộ: a[k]×w[k] (&lt; 6,8 ns)</text>
+  <line x1="600" y1="376" x2="600" y2="391" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+  <!-- PREG -->
+  <rect x="466" y="393" width="268" height="44" fill="#E5E7EB" stroke="#111111" stroke-width="1.7"/>
+  <polygon points="466,407 478,415 466,423" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="602" y="412" text-anchor="middle" font-size="12" font-weight="700">Tầng M3: PREG[0..7] (8×48-bit)</text>
+  <text x="602" y="429" text-anchor="middle" font-size="10.2">PREG += MREG khi v_m2='1' (&lt; 2,5 ns)</text>
+
+  <path d="M 386 340 L 444 340" fill="none" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <text x="414" y="333" text-anchor="middle" font-size="10.5" font-weight="700">8×INT8</text>
+  <line x1="600" y1="266" x2="600" y2="296" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+
+  <!-- 8x1 Lane Mux -->
+  <polygon points="512,478 688,478 658,522 542,522" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <text x="600" y="505" text-anchor="middle" font-size="13" font-weight="700">8×1 Mux (Lane)</text>
+  <line x1="600" y1="446" x2="600" y2="476" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <line x1="454" y1="500" x2="524" y2="500" stroke="#111111" stroke-width="1.6" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+  <text x="448" y="504" text-anchor="end" font-size="12" font-weight="700">lane[2:0]</text>
+
+  <!-- 7. Post_Proc_2DSP (4-Stage Pipeline!) -->
+  <rect x="784" y="340" width="588" height="278" fill="#FFFFFF" stroke="#111111" stroke-width="2.4"/>
+  <text x="1078" y="362" text-anchor="middle" font-size="14" font-weight="700">7. Post_Proc_2DSP — Pipeline 4 Tầng (2×DSP48E1 · &lt; 8,5 ns/tầng)</text>
+
+  <!-- P1 -->
+  <rect x="802" y="374" width="552" height="44" fill="#D1D5DB" stroke="#111111" stroke-width="1.8"/>
+  <rect x="806" y="378" width="544" height="36" fill="none" stroke="#111111" stroke-width="0.7"/>
+  <polygon points="802,388 814,396 802,404" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="1080" y="393" text-anchor="middle" font-size="12" font-weight="700">Tầng P1 → R_P1: Chốt acc_r · lane_d1 · v_p1 (khớp Param/Skip BRAM 1-clk)</text>
+  <text x="1080" y="409" text-anchor="middle" font-size="10.5">Hội tụ dữ liệu từ PREG, Param_72b và Skip_8b · Độ trễ &lt; 4,5 ns</text>
+  <line x1="1078" y1="418" x2="1078" y2="432" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- P2 -->
+  <rect x="802" y="434" width="552" height="46" fill="#D1D5DB" stroke="#111111" stroke-width="1.8"/>
+  <rect x="806" y="438" width="544" height="38" fill="none" stroke="#111111" stroke-width="0.7"/>
+  <polygon points="802,449 814,457 802,465" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="1080" y="453" text-anchor="middle" font-size="12" font-weight="700">Tầng P2 → MREG_9 (DSP #9): (R_P1.acc + Bias) × M  ‖  LUT: x_skip × m_skip</text>
+  <text x="1080" y="470" text-anchor="middle" font-size="10.5">Chốt prod_9 (48b), skip_term, α_d2, lane_d2, v_p2 · Độ trễ &lt; 5,5 ns</text>
+  <line x1="1078" y1="480" x2="1078" y2="494" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- P3 -->
+  <rect x="802" y="496" width="552" height="46" fill="#D1D5DB" stroke="#111111" stroke-width="1.8"/>
+  <rect x="806" y="500" width="544" height="38" fill="none" stroke="#111111" stroke-width="0.7"/>
+  <polygon points="802,511 814,519 802,527" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="1080" y="515" text-anchor="middle" font-size="12" font-weight="700">Tầng P3 → R_P3 (DSP #10): SymRound(&gt;&gt;16) → PReLU(&gt;&gt;&gt;7) | Clamp + Res_Add</text>
+  <text x="1080" y="532" text-anchor="middle" font-size="10.5">DSP #10 dùng cổng A×B + C chốt y_p3, lane_d3, v_p3 · Độ trễ ≈ 7,5–8,5 ns</text>
+  <line x1="1078" y1="542" x2="1078" y2="556" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- P4 -->
+  <rect x="802" y="558" width="552" height="44" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="1078" y="577" text-anchor="middle" font-size="12" font-weight="700">Tầng P4 (Tổ hợp gọn): SymRound(&gt;&gt;15 nếu Res) → Clamp[-127,+127] → q_out (INT8)</text>
+  <text x="1078" y="594" text-anchor="middle" font-size="10.5" font-style="italic">Ctrl: Post_en · Pipe_en · has_prelu · has_res · res_sel · Độ trễ &lt; 4,0 ns</text>
+
+  <path d="M 600 522 L 600 542 L 766 542 L 766 396 L 800 396" fill="none" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <line x1="895" y1="266" x2="895" y2="338" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <line x1="1220" y1="266" x2="1220" y2="338" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+
+  <!-- 9. Out_Pack_Reg & Emb_Out_Buf -->
+  <rect x="944" y="656" width="268" height="80" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="944,708 958,716 944,724" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="1078" y="676" text-anchor="middle" font-size="11" font-weight="700">D (q_out INT8)</text>
+  <text x="1078" y="698" text-anchor="middle" font-size="13.5" font-weight="700">9a. Out_Pack_Reg (64-bit)</text>
+  <text x="1078" y="716" text-anchor="middle" font-size="10.8" font-weight="700">En: v_p3='1' · idx: lane_d3[2:0]</text>
+  <text x="1078" y="732" text-anchor="middle" font-size="10.8">Q (Pack_64b)</text>
+  <line x1="1078" y1="618" x2="1078" y2="654" stroke="#111111" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <rect x="944" y="782" width="268" height="70" fill="#E5E7EB" stroke="#111111" stroke-width="1.8"/>
+  <polygon points="944,828 958,836 944,844" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <text x="1078" y="806" text-anchor="middle" font-size="13.5" font-weight="700">9b. Emb_Out_Buf (L18)</text>
+  <text x="1078" y="825" text-anchor="middle" font-size="11">16 × 64-bit = 128 B INT8 · En: Emb_we</text>
+  <line x1="874" y1="816" x2="942" y2="816" stroke="#111111" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="868" y="812" text-anchor="end" font-size="11" font-weight="700">Emb_Addr_i (/4)</text>
+  <text x="868" y="826" text-anchor="end" font-size="9.5" font-style="italic">(Host đọc 0..15)</text>
+
+  <line x1="1078" y1="736" x2="1078" y2="780" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <circle cx="1078" cy="758" r="4.5" fill="#111111"/>
+  <line x1="1078" y1="852" x2="1078" y2="996" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <text x="1100" y="996" font-size="13" font-weight="700">Emb_o (Vector 128-D INT8 · /64)</text>
+
+  <!-- Feedback bus -->
+  <path d="M 1078 758 L 1404 758 L 1404 58 L 354 58 L 354 74" fill="none" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <path d="M 1220 58 L 1220 162" fill="none" stroke="#111111" stroke-width="2.4" marker-end="url(#arr)"/>
+  <circle cx="1220" cy="58" r="4.5" fill="#111111"/>
+  <text x="1310" y="52" text-anchor="middle" font-size="11.5" font-weight="700">11: Pack_64b (Ghi tầng kế &amp; Skip)</text>
+
+  <!-- 8. AGU + 6 Comparators -->
+  <rect x="202" y="576" width="552" height="102" fill="#FFFFFF" stroke="#111111" stroke-width="1.8"/>
+  <text x="478" y="598" text-anchor="middle" font-size="13.2" font-weight="700">8. Tầng M1: AGU (0 Bộ Nhân) · Layer Config ROM · Counters</text>
+  <text x="478" y="620" text-anchor="middle" font-size="11.5">Layer_idx[4:0] · (oh,ow,ocg) · step[8:0] · lane[2:0] · flush[1:0]</text>
+  <text x="478" y="640" text-anchor="middle" font-size="11.5">Sinh địa chỉ dịch bit HWC-8: act_addr · w_addr · prm_addr · out_addr</text>
+  <text x="478" y="662" text-anchor="middle" font-size="10.8" font-style="italic">Ctrl: Cfg_ld · Coord_clr/inc · Step_clr/inc · Lane_inc · Flush_clr/inc</text>
+
+  <!-- 6 Comps -->
+  <rect x="202" y="716" width="86" height="58" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="245" y="736" text-anchor="middle" font-size="11" font-weight="700">Comp ==</text>
+  <text x="245" y="754" text-anchor="middle" font-size="9.5">7: step=max</text>
+  <rect x="295" y="716" width="86" height="58" fill="#D1D5DB" stroke="#111111" stroke-width="1.8"/>
+  <text x="338" y="736" text-anchor="middle" font-size="11" font-weight="700">Comp ==</text>
+  <text x="338" y="754" text-anchor="middle" font-size="9.5" font-weight="700">8: flush=1</text>
+  <rect x="388" y="716" width="86" height="58" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="431" y="736" text-anchor="middle" font-size="11" font-weight="700">Comp ==</text>
+  <text x="431" y="754" text-anchor="middle" font-size="9.5">9: lane=7</text>
+  <rect x="481" y="716" width="86" height="58" fill="#D1D5DB" stroke="#111111" stroke-width="1.8"/>
+  <text x="524" y="736" text-anchor="middle" font-size="11" font-weight="700">Comp ==</text>
+  <text x="524" y="754" text-anchor="middle" font-size="9.5" font-weight="700">10: flush=2</text>
+  <rect x="574" y="716" width="86" height="58" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="617" y="736" text-anchor="middle" font-size="11" font-weight="700">Comp ==</text>
+  <text x="617" y="754" text-anchor="middle" font-size="9.5">12: coord</text>
+  <rect x="667" y="716" width="87" height="58" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <text x="710" y="736" text-anchor="middle" font-size="11" font-weight="700">Comp ==</text>
+  <text x="710" y="754" text-anchor="middle" font-size="9.5">14: idx=17</text>
+
+  <line x1="245" y1="678" x2="245" y2="714" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="338" y1="678" x2="338" y2="714" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="431" y1="678" x2="431" y2="714" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="524" y1="678" x2="524" y2="714" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="617" y1="678" x2="617" y2="714" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="710" y1="678" x2="710" y2="714" stroke="#111111" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- 6 Status Outputs Left -->
+  <path d="M 245 774 L 245 804 L 151 804" fill="none" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="140" y="808" text-anchor="end" font-size="12" font-weight="700">Mac_done</text>
+  <path d="M 338 774 L 338 830 L 151 830" fill="none" stroke="#111111" stroke-width="1.9" marker-end="url(#arr)"/>
+  <text x="140" y="834" text-anchor="end" font-size="12" font-weight="700">Flush2_done*</text>
+  <path d="M 431 774 L 431 856 L 151 856" fill="none" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="140" y="860" text-anchor="end" font-size="12" font-weight="700">Post_done</text>
+  <path d="M 524 774 L 524 882 L 151 882" fill="none" stroke="#111111" stroke-width="1.9" marker-end="url(#arr)"/>
+  <text x="140" y="886" text-anchor="end" font-size="12" font-weight="700">Flush3_done*</text>
+  <path d="M 617 774 L 617 908 L 151 908" fill="none" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="140" y="912" text-anchor="end" font-size="12" font-weight="700">Layer_done</text>
+  <path d="M 710 774 L 710 934 L 151 934" fill="none" stroke="#111111" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="140" y="938" text-anchor="end" font-size="12" font-weight="700">All_done</text>
+
+  <!-- B&W Legend (kept cleanly left of Emb_o arrow x=1078) -->
+  <text x="150" y="990" font-size="11.2" fill="#111111">
+    <tspan font-weight="700">Quy ước trắng–đen:</tspan> Hình thang = Mux · Hộp xám nhạt (&gt;) = BRAM/Reg · Nét đứt = Control
+  </text>
+  <text x="150" y="1008" font-size="11.2" fill="#111111">
+    <tspan font-weight="700">Hộp xám đậm viền đôi = Thanh ghi Pipeline mới (100 MHz)</tspan> · (*) = Cờ Flush mới
+  </text>
+  </g>
+</svg>

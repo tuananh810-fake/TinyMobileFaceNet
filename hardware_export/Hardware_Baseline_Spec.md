@@ -17,7 +17,7 @@
 | Tiêu chí phần cứng | Giá trị chính xác | Ghi chú thiết kế Datapath |
 | :--- | :---: | :--- |
 | Tổng số tầng tích chập | **18 tầng `Conv2d`** | 0 tầng BatchNorm (đã gập hoàn toàn) |
-| **Tổng số phép tính (MACs)** | **5,758,976** (`5.759 MMACs`) | Mảng 9 DSP @ 100 MHz $\approx$ **6.40 ms** (~156 FPS) |
+| **Tổng số phép tính (MACs)** | **5,758,976** (`5.759 MMACs`) | Mảng **8 PE** (`OC_PAR=8`) + **2 DSP** hậu xử lý (`10 DSP48E1`) @ 100 MHz $\approx$ **9.34 ms** lõi (~107 FPS; **7.20 ms** MAC thuần) |
 | Trọng số `Conv2d` (`weights_int8.mem`) | **215,360 B (`210.31 KB`)** | `INT8` đối xứng `[-127, +127]` |
 | Trọng số `PReLU` (`prelu_q07.mem`) | **1,728 B (`1.69 KB`)** | `INT8` fixed-point `Q0.7` (`>> 7`) |
 | Hằng số `Bias` (`bias_int32.mem`) | **2,528 giá trị (`9.88 KB`)** | `INT32` cộng trực tiếp vào thanh ghi Accumulator |

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biểu đồ FSMD V2 — 16 Bước Pipeline Cấp 1+2 (8 PE · 100 MHz)</title>
+  <style>
+    :root {
+      --canvas: #f5f5f5;
+      --paper: #ffffff;
+      --ink: #2d3142;
+      --ink-secondary: #4f5d75;
+      --ink-muted: #5a6580;
+      --accent: #bf4520;
+      --link: #2e5aa8;
+      --font-serif: 'Cambria', 'Times New Roman', serif;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      display: flex;
+      justify-content: center;
+      padding: 28px 24px 20px;
+    }
+    .frame { width: 1200px; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 31px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.18;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    .diagram-wrap { width: 100%; }
+    svg { width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="eyebrow">FSMD FLOWCHART · 16 STEPS (4-BIT) · 8 PE (OC_PAR = 8) · 1 MAC-VECTOR/CYCLE @ 100 MHZ</div>
+    <h1>Biểu đồ FSMD V2 — Tổ chức 3 pha (Khởi tạo → Lõi Pipeline 8 PE → Ghi &amp; Lặp 18 tầng)</h1>
+    <div class="diagram-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" width="1160" height="660" role="img" aria-labelledby="tmfn-fsmd-title tmfn-fsmd-desc">
+        <title id="tmfn-fsmd-title">TinyMobileFaceNet-S2D FSMD V2 (16 Steps, 8 PE Pipeline 100 MHz)</title>
+        <desc id="tmfn-fsmd-desc">Three-phase FSMD flowchart for TinyMobileFaceNet-S2D 8-PE accelerator with Init and Stream Load, MAC 3-stage and Post 4-stage pipeline, and Writeback 18-layer loop.</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 8 4 L 0 7 z" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 8 4 L 0 7 z" fill="#bf4520"/>
+          </marker>
+          <marker id="arrow-link" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 8 4 L 0 7 z" fill="#2e5aa8"/>
+          </marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ==================== 3 BAND ZONES ==================== -->
+        <!-- Phase 1: Init & Stream Load -->
+        <rect x="44" y="48" width="1064" height="128" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <rect x="64" y="52" width="244" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="186" y="62" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PHASE 1 · INIT &amp; STREAM LOAD (1–5)</text>
+
+        <!-- Phase 2: Pipeline Core -->
+        <rect x="44" y="220" width="1064" height="168" rx="8" fill="rgba(191,69,32,0.03)" stroke="rgba(191,69,32,0.22)" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <rect x="196" y="224" width="292" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="342" y="234" fill="#bf4520" font-size="7.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PHASE 2 · PIPELINE CORE 100 MHZ (6–10 · N+14 CLK)</text>
+
+        <!-- Phase 3: Writeback & 18-Layer Loop -->
+        <rect x="44" y="432" width="1064" height="128" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <rect x="64" y="436" width="268" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="198" y="446" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PHASE 3 · WRITEBACK &amp; 18-LAYER LOOP (11–16)</text>
+
+        <!-- ==================== ARROWS (z-order 2) ==================== -->
+        <!-- Phase 1 horizontal -->
+        <line x1="348" y1="116" x2="432" y2="116" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="352" y="92" width="76" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="390" y="102" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">START_SYNC</text>
+
+        <line x1="716" y1="116" x2="800" y2="116" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="724" y="92" width="68" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="758" y="102" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">LOAD_REQ=1</text>
+
+        <!-- Phase 1 -> Phase 2 (Wait Load -> Step 6 Clear PREG) -->
+        <path d="M 944,156 V 192 Q 944,200 936,200 H 148 Q 140,200 140,208 V 272"
+              fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="444" y="180" width="108" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="498" y="190" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">LOAD_DONE_RISE</text>
+
+        <!-- Phase 2 horizontal (Steps 6 -> 7 -> 8 -> 9 -> 10) -->
+        <line x1="212" y1="320" x2="256" y2="320" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="472" y1="320" x2="516" y2="320" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="660" y1="320" x2="704" y2="320" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="920" y1="320" x2="964" y2="320" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- Self-loops above Steps 7, 8, 9, 10 -->
+        <path d="M 396,272 V 256 Q 396,248 388,248 H 344 Q 336,248 336,256 V 272"
+              fill="none" stroke="#bf4520" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <path d="M 616,272 V 256 Q 616,248 608,248 H 568 Q 560,248 560,256 V 272"
+              fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <path d="M 844,272 V 256 Q 844,248 836,248 H 792 Q 784,248 784,256 V 272"
+              fill="none" stroke="#bf4520" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <path d="M 1056,272 V 256 Q 1056,248 1048,248 H 1008 Q 1000,248 1000,256 V 272"
+              fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- Phase 2 -> Phase 3 (Step 10 -> Steps 11-12) -->
+        <line x1="1028" y1="368" x2="1028" y2="464" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="944" y="400" width="76" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="982" y="410" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">FLUSH3_DONE</text>
+
+        <!-- Phase 3 Right -> Left -->
+        <line x1="800" y1="504" x2="716" y2="504" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="724" y="480" width="68" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="758" y="490" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">LAYER_DONE</text>
+
+        <line x1="432" y1="504" x2="348" y2="504" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="356" y="480" width="68" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="390" y="490" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ALL_DONE</text>
+
+        <!-- Loop 1: !LAYER_DONE -> Step 6 (left outer track) -->
+        <path d="M 944,544 V 572 Q 944,580 936,580 H 36 Q 28,580 28,572 V 328 Q 28,320 36,320 H 68"
+              fill="none" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="724" y="560" width="84" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="766" y="570" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">!LAYER_DONE</text>
+
+        <!-- Loop 2: !ALL_DONE (IDX++) -> Step 4 Load Config (right & top outer track) -->
+        <path d="M 576,544 V 592 Q 576,600 584,600 H 1124 Q 1132,600 1132,592 V 32 Q 1132,24 1124,24 H 584 Q 576,24 576,32 V 76"
+              fill="none" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="748" y="4" width="124" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="810" y="14" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">!ALL_DONE (IDX++)</text>
+
+        <!-- Loop 3: Done & Wait Drop -> Reset (far left track) -->
+        <path d="M 68,504 H 20 Q 12,504 12,496 V 124 Q 12,116 20,116 H 68"
+              fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- ==================== NODES (z-order 3) ==================== -->
+        <!-- Phase 1: Steps 1-3 -->
+        <rect x="68" y="76" width="280" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="68" y="76" width="280" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="80" y="84" width="68" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="114" y="94" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEPS 1–3</text>
+        <text x="80" y="118" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Reset, Preload &amp; Init Net</text>
+        <text x="80" y="136" fill="#4f5d75" font-size="8.6" font-family="'Geist Mono', ui-monospace, monospace">1:Clr · 2:Img_sel='1' · 3:idx=0,Bank=0</text>
+
+        <!-- Phase 1: Step 4 -->
+        <rect x="432" y="76" width="284" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="432" y="76" width="284" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="444" y="84" width="52" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="470" y="94" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP 4</text>
+        <text x="444" y="118" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Load Layer Config (ROM)</text>
+        <text x="444" y="136" fill="#4f5d75" font-size="8.6" font-family="'Geist Mono', ui-monospace, monospace">cfg:=ROM[idx]; Coord:=0; w/p_wr_clr</text>
+
+        <!-- Phase 1: Step 5 -->
+        <rect x="800" y="76" width="288" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="800" y="76" width="288" height="80" rx="6" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="812" y="84" width="76" height="14" rx="2" fill="transparent" stroke="rgba(90,101,128,0.45)" stroke-width="0.8"/>
+        <text x="850" y="94" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP 5 · CDC</text>
+        <text x="812" y="118" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Wait Host Stream Load</text>
+        <text x="812" y="136" fill="#4f5d75" font-size="8.6" font-family="'Geist Mono', ui-monospace, monospace">Wgt(≤32KB)+Prm(72b) · Load_Done_rise</text>
+
+        <!-- Phase 2: Step 6 -->
+        <rect x="68" y="272" width="144" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="68" y="272" width="144" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="80" y="280" width="52" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="106" y="290" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP 6</text>
+        <text x="80" y="314" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif">Clear PREG</text>
+        <text x="80" y="334" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">PREG[0..7]:=0</text>
+        <text x="80" y="350" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">step=lane=0</text>
+
+        <!-- Phase 2: Step 7 (FOCAL #1) -->
+        <rect x="256" y="272" width="216" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="256" y="272" width="216" height="96" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.4"/>
+        <rect x="268" y="280" width="88" height="14" rx="2" fill="transparent" stroke="rgba(191,69,32,0.55)" stroke-width="0.8"/>
+        <text x="312" y="290" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP 7 · MAC 3T</text>
+        <text x="268" y="314" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif">S_MAC_RUN (1 clk/MAC)</text>
+        <text x="268" y="334" fill="#2d3142" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">M1(AGU)∥M2(MREG)∥M3(PREG)</text>
+        <text x="268" y="350" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">step++ · until Mac_done</text>
+
+        <!-- Phase 2: Step 8 -->
+        <rect x="516" y="272" width="144" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="516" y="272" width="144" height="96" rx="6" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="528" y="280" width="52" height="14" rx="2" fill="transparent" stroke="rgba(90,101,128,0.45)" stroke-width="0.8"/>
+        <text x="554" y="290" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP 8</text>
+        <text x="528" y="314" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif">MAC_FLUSH</text>
+        <text x="528" y="334" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">Drain M2→M3</text>
+        <text x="528" y="350" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">2 clk (N+2)</text>
+
+        <!-- Phase 2: Step 9 (FOCAL #2) -->
+        <rect x="704" y="272" width="216" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="704" y="272" width="216" height="96" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.4"/>
+        <rect x="716" y="280" width="92" height="14" rx="2" fill="transparent" stroke="rgba(191,69,32,0.55)" stroke-width="0.8"/>
+        <text x="762" y="290" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP 9 · POST 4T</text>
+        <text x="716" y="314" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif">S_POST_RUN (8 lanes)</text>
+        <text x="716" y="334" fill="#2d3142" font-size="8.4" font-family="'Geist Mono', ui-monospace, monospace">P1∥P2(DSP9)∥P3(DSP10)∥P4</text>
+        <text x="716" y="350" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">lane++ · until Post_done</text>
+
+        <!-- Phase 2: Step 10 -->
+        <rect x="964" y="272" width="124" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="964" y="272" width="124" height="96" rx="6" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="976" y="280" width="56" height="14" rx="2" fill="transparent" stroke="rgba(90,101,128,0.45)" stroke-width="0.8"/>
+        <text x="1004" y="290" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP 10</text>
+        <text x="976" y="314" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif">POST_FLUSH</text>
+        <text x="976" y="334" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">Drain P2→P4</text>
+        <text x="976" y="350" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">3 clk (11)</text>
+
+        <!-- Phase 3: Steps 11-12 -->
+        <rect x="800" y="464" width="288" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="800" y="464" width="288" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="812" y="472" width="76" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="850" y="482" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEPS 11–12</text>
+        <text x="812" y="506" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Write 64b &amp; Check Layer</text>
+        <text x="812" y="524" fill="#4f5d75" font-size="8.6" font-family="'Geist Mono', ui-monospace, monospace">Bank[~sel]|Skip|Emb; Coord++; Chk</text>
+
+        <!-- Phase 3: Steps 13-14 -->
+        <rect x="432" y="464" width="284" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="432" y="464" width="284" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="444" y="472" width="76" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="482" y="482" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEPS 13–14</text>
+        <text x="444" y="506" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Swap Bank &amp; Check All (18)</text>
+        <text x="444" y="524" fill="#4f5d75" font-size="8.6" font-family="'Geist Mono', ui-monospace, monospace">Bank_sel:=NOT Bank_sel; idx=17?</text>
+
+        <!-- Phase 3: Steps 15-16 -->
+        <rect x="68" y="464" width="280" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="68" y="464" width="280" height="80" rx="6" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="80" y="472" width="76" height="14" rx="2" fill="transparent" stroke="rgba(90,101,128,0.45)" stroke-width="0.8"/>
+        <text x="118" y="482" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEPS 15–16</text>
+        <text x="80" y="506" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Assert Done &amp; Wait Drop</text>
+        <text x="80" y="524" fill="#4f5d75" font-size="8.6" font-family="'Geist Mono', ui-monospace, monospace">Done_o:='1' · Host reads Emb_Addr_i</text>
+
+        <!-- ==================== BOTTOM LEGEND STRIP ==================== -->
+        <line x1="44" y1="616" x2="1116" y2="616" stroke="rgba(45,49,66,0.14)" stroke-width="1"/>
+
+        <rect x="48" y="632" width="16" height="12" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="72" y="642" fill="#2d3142" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Vòng Pipeline chạy 1 clk/step (Bước 7 &amp; 9)</text>
+
+        <rect x="348" y="632" width="16" height="12" rx="3" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <text x="372" y="642" fill="#4f5d75" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Bước chờ CDC / Xả ống Flush</text>
+
+        <line x1="564" y1="638" x2="592" y2="638" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <text x="600" y="642" fill="#4f5d75" font-size="9.5" font-family="'Geist', system-ui, sans-serif">Vòng lặp tọa độ (13.360) &amp; 18 tầng</text>
+
+        <text x="1112" y="642" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">Total Core: 1,016,652 clk ≈ 10.17 ms @ 100 MHz</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
