@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 760" width="1480" height="760" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111827"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1E3A8A"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#991B1B"/>
+    </marker>
+  </defs>
+
+  <rect width="1480" height="760" fill="#FFFFFF"/>
+  <text x="740" y="32" text-anchor="middle" font-size="18.5" font-weight="700" fill="#111827">SƠ ĐỒ WORKFLOW &amp; DATAFLOW — HỆ THỐNG HOST (RASPBERRY PI 5) ↔ ACCELERATOR (ZERO7 XC7S25)</text>
+  <text x="740" y="54" text-anchor="middle" font-size="12" fill="#4B5563">Giao tiếp SPI Mode 0 trên Header 40-pin J6 (A8/A6/A7/D9 + bắt tay C8/D8) · Thạch anh ZERO7 CLK20M (B13) → MMCM 100 MHz</text>
+
+  <!-- ==================== ZONE 1: RASPBERRY PI 5 (HOST) ==================== -->
+  <rect x="34" y="80" width="386" height="588" rx="8" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" stroke-dasharray="7,4"/>
+  <text x="227" y="106" text-anchor="middle" font-size="13.2" font-weight="700" fill="#111827">BO 1 · RASPBERRY PI 5 (HOST · PYTHON)</text>
+
+  <rect x="60" y="126" width="334" height="84" rx="4" fill="#F3F4F6" stroke="#111827" stroke-width="1.6"/>
+  <text x="227" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">1. Tiền xử lý &amp; Đóng gói HWC-8</text>
+  <text x="227" y="173" text-anchor="middle" font-size="11.2" fill="#374151">RetinaFace 112→64 + S2D (r=2) → 32×32×12</text>
+  <text x="227" y="193" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">Đệm 0 lên 16 kênh = 16.384 B (2048×64b)</text>
+
+  <line x1="227" y1="210" x2="227" y2="244" stroke="#111827" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="60" y="246" width="334" height="104" rx="4" fill="#E5E7EB" stroke="#111827" stroke-width="1.8"/>
+  <text x="227" y="272" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">2. Kho DRAM Trọng số &amp; Tham số (18 tầng)</text>
+  <text x="227" y="294" text-anchor="middle" font-size="11.2" fill="#1F2937">Wgt[0..17]: 217.952 B (đóng gói 64-bit/từ)</text>
+  <text x="227" y="313" text-anchor="middle" font-size="11.2" fill="#1F2937">Prm[0..17]: 22.752 B (đóng gói 72-bit: 9B/kênh)</text>
+  <text x="227" y="334" text-anchor="middle" font-size="11" font-family="Consolas,monospace" font-weight="700" fill="#111827">Tổng truyền nạp 1 ảnh: 251,06 KB</text>
+
+  <line x1="227" y1="350" x2="227" y2="384" stroke="#111827" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="60" y="386" width="334" height="120" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.8"/>
+  <text x="227" y="412" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">3. Trình điều khiển /dev/spidev0.0</text>
+  <text x="227" y="434" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">0x01 RST → 0x02 IMG → 0x03 START</text>
+  <text x="227" y="454" text-anchor="middle" font-size="11" font-family="Consolas,monospace" font-weight="700" fill="#111827">Loop 18 tầng: 0x04→0x05→0x06→0x07</text>
+  <text x="227" y="474" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">0x08 READ_EMB (128B) → 0x09 CLR_START</text>
+  <text x="227" y="494" text-anchor="middle" font-size="10.8" fill="#4B5563">SPI Mode 0 (CPOL=0, CPHA=0) · ≤ 20–25 MHz</text>
+
+  <line x1="227" y1="506" x2="227" y2="540" stroke="#111827" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="60" y="542" width="334" height="100" rx="4" fill="#F3F4F6" stroke="#111827" stroke-width="1.8"/>
+  <text x="227" y="568" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">4. Hậu xử lý &amp; So khớp Khuôn mặt</text>
+  <text x="227" y="590" text-anchor="middle" font-size="11.2" fill="#374151">Nhận 128 B Embedding INT8 → Flatten + L2 Norm</text>
+  <text x="227" y="611" text-anchor="middle" font-size="11.2" font-weight="700" fill="#111827">Cosine Similarity ≥ 0,242 → Khớp danh tính</text>
+  <text x="227" y="630" text-anchor="middle" font-size="10.8" fill="#4B5563">(97,43% LFW 10-Fold · EER 2,70%)</text>
+
+  <!-- ==================== ZONE 2: FPGA HOST BRIDGE ==================== -->
+  <rect x="524" y="80" width="444" height="588" rx="8" fill="#FFFFFF" stroke="#111827" stroke-width="2.2"/>
+  <text x="746" y="106" text-anchor="middle" font-size="13.2" font-weight="700" fill="#111827">BO 2 (ZERO7) · TMFN_HOST_BRIDGE (0 BRAM · 0 DSP)</text>
+
+  <rect x="554" y="126" width="384" height="84" rx="4" fill="#E5E7EB" stroke="#111827" stroke-width="2"/>
+  <rect x="559" y="131" width="374" height="74" rx="2" fill="none" stroke="#111827" stroke-width="0.9"/>
+  <text x="746" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Khối 1–2: SPI 3-FF CDC &amp; Byte Shift Engine</text>
+  <text x="746" y="175" text-anchor="middle" font-size="11.2" fill="#1F2937">Đồng bộ SCLK/CS_n/MOSI về 100 MHz (ASYNC_REG)</text>
+  <text x="746" y="195" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">sclk_rise → rx_byte (8b) · tx_shift → MISO</text>
+
+  <line x1="746" y1="210" x2="746" y2="244" stroke="#111827" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="554" y="246" width="384" height="86" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.8"/>
+  <text x="746" y="272" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Khối 3 &amp; 6: Opcode Decoder + Bridge FSM (12 TT)</text>
+  <text x="746" y="293" text-anchor="middle" font-size="11.2" fill="#374151">Giải mã 9 lệnh 0x01..0x09 · Tự về HB_IDLE khi CS_n=1</text>
+  <text x="746" y="314" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">Pulse Stretcher 8 clk (80 ns) → Ext_RST / Load_Done</text>
+
+  <line x1="646" y1="332" x2="646" y2="374" stroke="#111827" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="846" y1="332" x2="846" y2="374" stroke="#111827" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="554" y="376" width="184" height="140" rx="4" fill="#E5E7EB" stroke="#111827" stroke-width="1.8"/>
+  <text x="646" y="402" text-anchor="middle" font-size="12.6" font-weight="700" fill="#111827">Khối 4: 72-bit</text>
+  <text x="646" y="420" text-anchor="middle" font-size="12.6" font-weight="700" fill="#111827">Shared Packer</text>
+  <text x="646" y="444" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#1F2937">pack_reg[71:0]</text>
+  <text x="646" y="464" text-anchor="middle" font-size="10.8" fill="#1F2937">8B → 64b (IMG/WGT)</text>
+  <text x="646" y="482" text-anchor="middle" font-size="10.8" fill="#1F2937">9B → 72b (PRM)</text>
+  <text x="646" y="503" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">Phát Valid đồng bộ 1 clk</text>
+
+  <rect x="754" y="376" width="184" height="140" rx="4" fill="#F3F4F6" stroke="#111827" stroke-width="1.8"/>
+  <text x="846" y="402" text-anchor="middle" font-size="12.6" font-weight="700" fill="#111827">Khối 5: 64-bit</text>
+  <text x="846" y="420" text-anchor="middle" font-size="12.6" font-weight="700" fill="#111827">Emb Serializer</text>
+  <text x="846" y="444" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#1F2937">tx_word_r[63:0]</text>
+  <text x="846" y="464" text-anchor="middle" font-size="10.8" fill="#1F2937">Pre-fetch Addr 0..15</text>
+  <text x="846" y="482" text-anchor="middle" font-size="10.8" fill="#1F2937">1 từ 64b → 8 byte</text>
+  <text x="846" y="503" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">Đẩy 128 B → MISO</text>
+
+  <rect x="554" y="542" width="384" height="100" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="746" y="568" text-anchor="middle" font-size="12.4" font-weight="700" fill="#111827">Thanh ghi Status 8-bit (0x04) &amp; Bắt tay GPIO</text>
+  <text x="746" y="592" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">[7]=Done | [6]=Load_Req | [5]=Busy | [4:0]=Layer_Idx</text>
+  <text x="746" y="616" text-anchor="middle" font-size="10.8" fill="#4B5563">Chi phí Bridge: ~191 FF · ~184 LUT (&lt; 1,3% XC7S25)</text>
+
+  <!-- ==================== ZONE 3: FPGA TMFN_TOP CORE ==================== -->
+  <rect x="1062" y="80" width="384" height="588" rx="8" fill="#FFFFFF" stroke="#111827" stroke-width="2"/>
+  <text x="1254" y="106" text-anchor="middle" font-size="13.2" font-weight="700" fill="#111827">BO 2 (ZERO7) · LÕI TMFN_TOP (100 MHz)</text>
+
+  <rect x="1088" y="126" width="332" height="124" rx="4" fill="#F3F4F6" stroke="#111827" stroke-width="1.8"/>
+  <text x="1254" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">4 Khối BRAM Nội (18,0 / 17,5 Vivado BRAM)</text>
+  <text x="1254" y="175" text-anchor="middle" font-size="11.2" fill="#1F2937">• Ping-Pong Bank A/B: 2×16 KB (8,0 BRAM)</text>
+  <text x="1254" y="194" text-anchor="middle" font-size="11.2" fill="#1F2937">• Weight Buffer: 32 KB từng tầng (8,0 / 7,5)</text>
+  <text x="1254" y="213" text-anchor="middle" font-size="11.2" fill="#1F2937">• Param 512×72b (1,0) · Skip 4 KB (1,0)</text>
+  <text x="1254" y="235" text-anchor="middle" font-size="10.8" font-weight="700" fill="#111827">Ghi 1 từ/clk · Không bao giờ tràn từ SPI</text>
+
+  <line x1="1254" y1="250" x2="1254" y2="284" stroke="#111827" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="1088" y="286" width="332" height="114" rx="4" fill="#E5E7EB" stroke="#111827" stroke-width="2"/>
+  <text x="1254" y="314" text-anchor="middle" font-size="13.2" font-weight="700" fill="#111827">Lõi Pipeline 10 DSP48E1 (12,5%)</text>
+  <text x="1254" y="337" text-anchor="middle" font-size="11.2" fill="#1F2937">PE_Array_8DSP (MAC 3 tầng · 8 DSP)</text>
+  <text x="1254" y="357" text-anchor="middle" font-size="11.2" fill="#1F2937">Post_Proc_2DSP (Pipeline 4 tầng · 2 DSP)</text>
+  <text x="1254" y="381" text-anchor="middle" font-size="11" font-family="Consolas,monospace" font-weight="700" fill="#111827">1.016.617 clk ≈ 10,17 ms · 100% Bit-Exact</text>
+
+  <line x1="1254" y1="400" x2="1254" y2="434" stroke="#111827" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="1088" y="436" width="332" height="84" rx="4" fill="#F3F4F6" stroke="#111827" stroke-width="1.8"/>
+  <text x="1254" y="462" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Emb_Out_Buf (16×64b = 128 B)</text>
+  <text x="1254" y="484" text-anchor="middle" font-size="11.2" fill="#374151">Distributed LUTRAM (0 BRAM) lưu kết quả L18</text>
+  <text x="1254" y="504" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">Đọc trực tiếp qua Emb_Addr_i (0..15)</text>
+
+  <rect x="1088" y="542" width="332" height="100" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.8"/>
+  <text x="1254" y="568" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">FSM Controller 16 Trạng Thái (4-bit)</text>
+  <text x="1254" y="590" text-anchor="middle" font-size="11.2" fill="#374151">2-FF CDC + Bắt cạnh lên Load_Done_rise</text>
+  <text x="1254" y="614" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#111827">Báo Load_Req_o, Layer_Idx_o(4:0), Done_o</text>
+
+  <!-- ==================== INTER-ZONE ARROWS ==================== -->
+  <!-- Pi5 -> Bridge -->
+  <line x1="394" y1="168" x2="552" y2="168" stroke="#111827" stroke-width="2.2" marker-end="url(#arr)"/>
+  <rect x="422" y="142" width="102" height="20" fill="#FFFFFF"/>
+  <text x="473" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">SCLK, CS_n, MOSI</text>
+  <text x="473" y="185" text-anchor="middle" font-size="10" fill="#4B5563">(A8, D9, A6 · 251 KB)</text>
+
+  <!-- Bridge -> Pi5 -->
+  <line x1="554" y1="588" x2="396" y2="588" stroke="#111827" stroke-width="2.2" marker-end="url(#arr)"/>
+  <rect x="424" y="564" width="98" height="18" fill="#FFFFFF"/>
+  <text x="473" y="577" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">MISO (A7 · 128B)</text>
+  <line x1="554" y1="622" x2="396" y2="622" stroke="#991B1B" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-r)"/>
+  <rect x="424" y="627" width="98" height="16" fill="#FFFFFF"/>
+  <text x="473" y="638" text-anchor="middle" font-size="9.6" font-weight="700" fill="#991B1B">Req/Done (C8/D8)</text>
+
+  <!-- Bridge -> Core (Data 64/72b + Valid) -->
+  <path d="M 646 516 L 646 532 L 976 532 L 976 188 L 1086 188" fill="none" stroke="#111827" stroke-width="2.2" marker-end="url(#arr)"/>
+  <rect x="986" y="150" width="90" height="32" fill="#FFFFFF"/>
+  <text x="1031" y="164" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">Img/Wgt(64b)</text>
+  <text x="1031" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">Prm(72b)+Val</text>
+
+  <!-- Bridge <-> Core (Emb_Addr & Emb_o) -->
+  <line x1="938" y1="464" x2="1086" y2="464" stroke="#1E3A8A" stroke-width="1.8" marker-end="url(#arr-b)"/>
+  <rect x="988" y="444" width="84" height="15" fill="#FFFFFF"/>
+  <text x="1030" y="456" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1E3A8A">Emb_Addr(4b)</text>
+  <line x1="1088" y1="494" x2="940" y2="494" stroke="#111827" stroke-width="2.2" marker-end="url(#arr)"/>
+  <rect x="992" y="498" width="76" height="15" fill="#FFFFFF"/>
+  <text x="1030" y="510" text-anchor="middle" font-size="10.2" font-weight="700" fill="#111827">Emb_o (64b)</text>
+
+  <!-- Bridge <-> Core (Ctrl & Status) -->
+  <line x1="938" y1="576" x2="1086" y2="576" stroke="#1E3A8A" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-b)"/>
+  <text x="1012" y="568" text-anchor="middle" font-size="10" font-weight="700" fill="#1E3A8A">RST/Start/LDone</text>
+  <line x1="1088" y1="612" x2="940" y2="612" stroke="#991B1B" stroke-width="1.6" marker-end="url(#arr-r)"/>
+  <text x="1012" y="628" text-anchor="middle" font-size="10" font-weight="700" fill="#991B1B">Req/Idx/Done</text>
+
+  <!-- Bottom banner -->
+  <rect x="34" y="688" width="1412" height="48" rx="4" fill="#F3F4F6" stroke="#111827" stroke-width="1.4"/>
+  <text x="740" y="709" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Rút gọn 280 dây lõi IP xuống 4 dây SPI + 2 chân bắt tay trên Header J6 (ZERO7 XC7S25CSGA225 · 150 User I/O)</text>
+  <text x="740" y="727" text-anchor="middle" font-size="11" fill="#374151">SPI @ 20 MHz (bù trễ 3-FF CDC, an toàn 2 chiều): T_transfer ≈ 103 ms + T_core 10,17 ms ≈ 113 ms (~8,8 FPS)  |  25 MHz biên: ≈ 92,5 ms (~10,8 FPS)</text>
+</svg>

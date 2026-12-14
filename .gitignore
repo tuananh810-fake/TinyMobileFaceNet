@@ -3,7 +3,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# C++ / OS files
+# OS & Editor files
 .DS_Store
 Thumbs.db
 *.bak
@@ -14,19 +14,17 @@ venv/
 env/
 ENV/
 
-# Datasets (Dung lượng lớn, không đưa lên Git)
+# Datasets (Large files, excluded from Git)
 lfw_dataset/
 *.zip
 *.tar.gz
 *.tar
 
-# Reference Upstream Repo
+# Reference Upstream Repo & Large Teacher Models
 MobileFaceNet/
-
-# Large Teacher Models
 mobilefacenet_scripted.pt
 
-# Temporary PDF generator scripts
+# Temporary PDF / LaTeX build artifacts
 generate_final_report_pdf.py
 generate_latex_report_pdf.py
 generate_pipeline_pdf.py
@@ -34,8 +32,14 @@ make_pdf.py
 *.conversion_profile.json
 *_files/
 projects/
+*.aux
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
 
-# Temporary Benchmark / Simulation Outputs
+# Temporary Benchmark / Training / Simulation Outputs
 data/
 reliability_evaluation_report.png
 dataset/processed_32x32/
@@ -43,8 +47,12 @@ dataset/raw/
 dataset/test_pairs.txt
 reports/
 training_history.csv
+qat_training_history.csv
 lfw_benchmark_report.png
 *.session.pt
+s2d_training_workspace/train_state.json
+s2d_training_workspace/weights_fp32/latest_s2d_fp32.pt
+s2d_training_workspace/weights_int8/latest_s2d_qat_int8.pt
 
 # Local Windows helper scripts
 *.bat
@@ -53,13 +61,15 @@ lfw_benchmark_report.png
 exp_s2d_results/
 experiments/
 tiny_mobilefacenet_graph.pt
-tu
-s2d_training_workspace/weights_fp32/latest_s2d_fp32.pt
-s2d_training_workspace/weights_int8/latest_s2d_qat_int8.pt
 
-# Personal demo DB & HDL simulation artifacts
+# Personal demo DB, HDL simulation & Vivado build artifacts
 face_database.pt
 sim_build/
 *.cf
 *.ghw
 *.vcd
+*.jou
+*.str
+.Xil/
+vivado*.log
+vivado*.jou

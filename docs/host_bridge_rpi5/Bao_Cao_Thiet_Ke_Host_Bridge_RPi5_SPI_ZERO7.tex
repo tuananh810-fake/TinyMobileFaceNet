@@ -1,0 +1,641 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Segoe UI}
+\setmonofont[Scale=0.83]{Consolas}
+
+\usepackage[a4paper, top=19mm, bottom=20mm, left=19mm, right=19mm, headheight=14pt]{geometry}
+\usepackage{pdflscape}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% Vietnamese titles
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình vẽ}
+\renewcommand{\listtablename}{Danh mục bảng biểu}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+
+% Strict Monochrome Black & White Styling
+\definecolor{ink}{HTML}{111111}
+\definecolor{muted}{HTML}{444444}
+\definecolor{rulegray}{HTML}{333333}
+\definecolor{tint}{HTML}{F5F5F5}
+\definecolor{tintdark}{HTML}{E8E8E8}
+
+\color{ink}
+\linespread{1.18}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{nosep, leftmargin=18pt, itemsep=3pt}
+
+% Section formatting (clean B&W Monograph style)
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\thesection.}{0.6em}{}[\vspace{2pt}\titlerule]
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{ink}}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{7pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted} Thiết kế Cầu nối Giao tiếp Host Bridge (\texttt{tmfn\_host\_bridge}) · SPI Mode 0}
+\fancyhead[R]{\sffamily\footnotesize\color{muted} Raspberry Pi 5 $\leftrightarrow$ ZERO7 XC7S25 · 100 MHz}
+\fancyfoot[C]{\sffamily\footnotesize\color{muted} Trang \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\captionsetup{
+  font={small,sf},
+  labelfont={bf},
+  justification=centering,
+  skip=6pt
+}
+
+% Beginner-friendly Concept Box (Monochrome)
+\newtcolorbox{conceptbox}[1]{
+  breakable,
+  colback=tint,
+  colframe=rulegray,
+  boxrule=0.6pt,
+  leftrule=2.8pt,
+  arc=1pt,
+  top=6pt, bottom=6pt, left=8pt, right=8pt,
+  fonttitle=\sffamily\bfseries\small,
+  coltitle=ink,
+  colbacktitle=tintdark,
+  title={GIẢI THÍCH CHO NGƯỜI MỚI --- #1}
+}
+
+% Verification / Engineering Insight Box (Monochrome)
+\newtcolorbox{verifybox}[1]{
+  breakable,
+  colback=tint,
+  colframe=ink,
+  boxrule=0.8pt,
+  leftrule=3pt,
+  arc=1pt,
+  top=6pt, bottom=6pt, left=8pt, right=8pt,
+  fonttitle=\sffamily\bfseries\small,
+  coltitle=white,
+  colbacktitle=ink,
+  title={KIỂM CHỨNG KỸ THUẬT --- #1}
+}
+
+% Monochrome Pseudo-code / XDC Listing Style
+\lstset{
+  basicstyle=\ttfamily\footnotesize\color{ink},
+  backgroundcolor=\color{tint},
+  frame=single,
+  rulecolor=\color{rulegray},
+  framerule=0.5pt,
+  numbers=left,
+  numberstyle=\tiny\color{muted},
+  numbersep=8pt,
+  xleftmargin=18pt,
+  xrightmargin=4pt,
+  breaklines=true,
+  columns=flexible,
+  keepspaces=true,
+  aboveskip=6pt,
+  belowskip=6pt
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE BLOCK (MINIMALIST MONOCHROME)
+% ==============================================================================
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{6mm}
+  {\sffamily\small\bfseries\color{muted} BÁO CÁO THIẾT KẾ MỨC RTL \& KIỂM THỬ KIẾN TRÚC PHẦN CỨNG}\\[4pt]
+  \rule{\textwidth}{1.5pt}\\[10pt]
+  {\sffamily\LARGE\bfseries THIẾT KẾ CẦU NỐI GIAO TIẾP HOST BRIDGE (\texttt{tmfn\_host\_bridge})}\\
+  \vspace{4pt}
+  {\sffamily\large\bfseries KẾT NỐI RASPBERRY PI 5 VỚI MẠCH TĂNG TỐC TINY-MOBILEFACENET-S2D TRÊN FPGA ZERO7}\\[8pt]
+  \rule{\textwidth}{0.8pt}\\[8pt]
+  {\sffamily\small\color{muted} Từ Kiến trúc Dataflow, Mã giả, FSMD, Datapath, FSM đến Mô phỏng Kiểm chứng Chuẩn Chu kỳ bằng Python}\\[12pt]
+\end{center}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{4.3cm}Y@{}}
+\toprule
+\textbf{Hạng mục} & \textbf{Thông số kỹ thuật chốt} \\
+\midrule
+Bo Host (Phần mềm) & Raspberry Pi 5 (ARM Cortex-A76, Linux, Python \texttt{/dev/spidev0.0}, mức logic 3,3\,V) \\
+Bo Accelerator (Phần cứng) & ZERO7 --- AMD Spartan-7 \texttt{XC7S25CSGA225-1} (thạch anh \texttt{CLK20M} chân \texttt{B13} $\xrightarrow{\text{MMCM}}$ \textbf{100\,MHz}) \\
+Giao thức kết nối & SPI Slave Mode 0 (\texttt{CPOL=0, CPHA=0}), 4 dây SPI trên Header 40-pin \texttt{J6} (\texttt{A8, A6, A7, D9}) + bắt tay GPIO (\texttt{C8, D8}) \\
+Kiến trúc \texttt{tmfn\_host\_bridge} & 12 trạng thái (4-bit, 0 Latch) · 6 khối Datapath · 3-FF CDC (\texttt{ASYNC\_REG}) · Shared Packer 72-bit \\
+Tài nguyên cầu nối & $\approx 191$\,FF · $\approx 184$\,LUT ($< 1{,}3\%$ chip) · \textbf{0 BRAM} · \textbf{0 DSP48E1} \\
+Lõi kết nối (\texttt{tmfn\_top}) & 10/80 DSP48E1 (12,5\%) · 18,0 (Vivado: 17,5)/45 BRAM · 1.016.617 clk ($\approx 10{,}17$\,ms @ 100\,MHz) \\
+Kiểm thử trước VHDL & Python Cycle-Accurate RTL + Physical 1\,ns Timing: \textbf{100\% Bit-Exact (128/128\,B)}, phủ 12/12 trạng thái, quét 10 pha \& tần số SPI 5--33,3\,MHz \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{4pt}
+\tableofcontents
+\vspace{6pt}
+\hrule
+\vspace{8pt}
+
+% ==============================================================================
+\section{Tổng quan Hệ thống \& Tại sao Bắt buộc phải có \texttt{tmfn\_host\_bridge}?}
+% ==============================================================================
+
+\subsection{Phân biệt rõ vai trò giữa Raspberry Pi 5 (Host) và ZERO7 (Accelerator)}
+Một trong những nhầm lẫn phổ biến nhất của người mới khi đọc tên khối \texttt{tmfn\_host\_bridge} là nghĩ rằng bo FPGA ZERO7 chứa cả máy chủ (Host). Thực tế, hệ thống tuân theo mô hình \textbf{Host -- Accelerator} tách biệt hoàn toàn trên hai bo mạch vật lý:
+
+\begin{itemize}
+  \item \textbf{Raspberry Pi 5 (Host --- Máy chủ điều khiển):} Là một máy tính nhúng chạy hệ điều hành Linux (Raspberry Pi OS 64-bit) với RAM 4--8\,GB. Pi 5 lập trình bằng \textbf{Python} (không nạp VHDL/Verilog) để đọc camera/ảnh, chạy mạng RetinaFace cắt khuôn mặt, lưu trữ toàn bộ trọng số 18 tầng trong DRAM, gửi từng gói dữ liệu sang FPGA và cuối cùng so khớp Cosine với cơ sở dữ liệu khuôn mặt (\texttt{face\_db.npz}).
+  \item \textbf{Bo ZERO7 --- AMD Spartan-7 \texttt{XC7S25} (Accelerator --- Mạch tăng tốc phần cứng):} Là chip FPGA cỡ vừa không có CPU cứng và không có hệ điều hành. Toàn bộ thiết kế tổng hợp bằng AMD Vivado thành \textbf{1 tệp bitstream duy nhất (\texttt{tmfn\_system\_top})} gồm 3 phần ghép nối bên trong chip:
+  \begin{enumerate}
+    \item \textbf{\texttt{Clocking Wizard (MMCM)}:} Nhận xung thạch anh onboard \texttt{CLK20M = 20\,MHz} (chân \texttt{B13}) và nhân tần $\times 5$ tạo xung đồng bộ \textbf{\texttt{CLK = 100\,MHz}} cùng tín hiệu ổn định \texttt{locked}.
+    \item \textbf{\texttt{tmfn\_host\_bridge} (Cầu nối với Host):} Đóng vai trò \textit{``cổng giao tiếp / lễ tân''} đặt ở mép chip FPGA, nhận dữ liệu nối tiếp từ Pi 5 và dịch sang chuẩn bus song song tốc độ cao cho lõi CNN.
+    \item \textbf{\texttt{tmfn\_top} (Lõi tăng tốc CNN TinyMobileFaceNet-S2D):} Thực thi 18 tầng tích chập thuần số nguyên \texttt{INT8} bằng 10 DSP48E1 và 17,5/45 BRAM ở tần số 100\,MHz.
+  \end{enumerate}
+\end{itemize}
+
+\subsection{Ba lý do phần cứng bắt buộc phải thiết kế \texttt{tmfn\_host\_bridge}}
+Không thể nối trực tiếp các chân của lõi \texttt{tmfn\_top} ra ngoài Raspberry Pi 5 vì 3 rào cản vật lý sau:
+
+\begin{enumerate}
+  \item \textbf{Nút thắt số chân vật lý (\textit{Pin-count Bottleneck}):} Lõi \texttt{tmfn\_top} sở hữu tổng cộng \textbf{280 dây giao tiếp song song nội bộ} (\texttt{Img\_Data\_i[63:0]}, \texttt{Wgt\_Data\_i[63:0]}, \texttt{Prm\_Data\_i[71:0]}, \texttt{Emb\_o[63:0]}, \texttt{Layer\_Idx\_o[4:0]}, \texttt{Emb\_Addr\_i[3:0]} và các chân điều khiển). Trong khi đó, toàn bộ gói chip \texttt{XC7S25CSGA225} chỉ có 150 chân User I/O và Header 40-pin \texttt{J6} của Raspberry Pi 5 chỉ cung cấp tối đa 26 chân GPIO. \texttt{tmfn\_host\_bridge} nén \textbf{280 dây xuống còn 4 dây SPI + 2 chân bắt tay GPIO}.
+  \item \textbf{Khác biệt miền xung nhịp (\textit{Clock Domain Crossing --- CDC}):} Raspberry Pi 5 lái bus SPI theo thạch anh riêng của mình ($\le 20\text{--}25$\,MHz), hoàn toàn lệch pha và không đồng bộ với xung nhịp \texttt{100\,MHz} tạo từ thạch anh \texttt{20\,MHz} của ZERO7. Nếu đưa thẳng dây SPI vào mạch logic lõi sẽ gây lỗi \textit{Metastability} (trạng thái điện áp lơ lửng làm hỏng FSM). \texttt{tmfn\_host\_bridge} cách ly hoàn toàn biên bất đồng bộ này bằng bộ đồng bộ \textbf{3-FF CDC}.
+  \item \textbf{Khác biệt độ rộng bus \& Cơ chế nạp trọng số theo tầng (\textit{Per-Layer Load}):} Tổng trọng số 18 tầng của mạng nặng 217,95\,KB ($\approx 49$\,RAMB36), vượt quá 45 BRAM của \texttt{XC7S25}. Do đó lõi chỉ bố trí 1 bộ đệm trọng số \texttt{32\,KB} (đủ cho tầng lớn nhất \texttt{L14}) và yêu cầu Pi 5 nạp lại trước mỗi tầng. Bus SPI chỉ truyền 1 byte (\texttt{8-bit})/lần, còn BRAM lõi ghi theo từ \texttt{64-bit} (8 byte) hoặc \texttt{72-bit} (9 byte) mỗi chu kỳ --- \texttt{tmfn\_host\_bridge} đảm nhiệm trọn vẹn việc gom byte (\textit{Deserialization}) và tách byte (\textit{Serialization}) này mà \textbf{không tốn thêm bất kỳ khối BRAM hay DSP nào}.
+\end{enumerate}
+
+\subsection{Ánh xạ chân vật lý thật trên bo ZERO7 (\texttt{XC7S25CSGA225-1})}
+Đối chiếu trực tiếp bảng nối chân 225-ball chính thức của bo ZERO7 (Header 40-pin \texttt{J6} cắm thẳng Raspberry Pi 5), toàn bộ 11 chân cần dùng nằm gọn trong Bank 15 và Bank 34 (mức điện áp \texttt{3,3\,V LVCMOS33}, tương thích trực tiếp với Raspberry Pi 5):
+
+\begin{table}[H]
+\centering
+\caption{Bảng ánh xạ chân vật lý chốt từ Datasheet ZERO7 (\texttt{XC7S25CSGA225-1}) cho \texttt{tmfn\_system\_top}.}
+\label{tab:zero7_pins}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}lccclY@{}}
+\toprule
+\textbf{Tín hiệu hệ thống} & \textbf{Chân FPGA} & \textbf{Bank} & \textbf{Tên ZERO7} & \textbf{Raspberry Pi 5 (\texttt{J6})} & \textbf{Vai trò \& Lưu ý phần cứng} \\
+\midrule
+\texttt{CLK\_20M\_i} & \texttt{B13} & 15 & \texttt{CLK20M (X1)} & \textit{(Nội bộ ZERO7)} & Thạch anh 20\,MHz $\to$ \texttt{MMCM} ($\times 5$) tạo \textbf{100\,MHz} \\
+\texttt{SPI\_SCLK\_i} & \texttt{A8} & 15 & \texttt{RP\_GPIO11} & GPIO11 (Pin 23, SPI0) & Xung nhịp SPI Master; kiểm tra cầu hàn \texttt{JP11(CUT)} hở \\
+\texttt{SPI\_MOSI\_i} & \texttt{A6} & 15 & \texttt{RP\_GPIO10} & GPIO10 (Pin 19, SPI0) & Dữ liệu Pi 5 $\to$ FPGA; kiểm tra cầu hàn \texttt{JP9(CUT)} hở \\
+\texttt{SPI\_MISO\_o} & \texttt{A7} & 15 & \texttt{RP\_GPIO9} & GPIO9 (Pin 21, SPI0) & Dữ liệu FPGA $\to$ Pi 5 (Tri-State \texttt{'Z'} khi \texttt{CS\_n='1'}) \\
+\texttt{SPI\_CS\_n\_i} & \texttt{D9} & 15 & \texttt{RP\_GPIO8} & GPIO8 (Pin 24, CE0) & Chọn chip mức thấp (\texttt{'0'}: giao dịch; \texttt{'1'}: về IDLE) \\
+\texttt{Load\_Req\_o} & \texttt{C8} & 15 & \texttt{RP\_GPIO23} & GPIO23 (Pin 16) & Chân bắt tay sạch (không chung LED/SW): báo cần nạp tầng \\
+\texttt{Done\_o} & \texttt{D8} & 15 & \texttt{RP\_GPIO24} & GPIO24 (Pin 18) & Chân bắt tay sạch: báo hoàn tất 18 tầng, sẵn sàng đọc Emb \\
+\texttt{IRQ\_o} / \texttt{Start} & \texttt{C9} & 15 & \texttt{RP\_GPIO25} & GPIO25 (Pin 22) & Chân bắt tay dự phòng / ngắt gộp \texttt{Load\_Req OR Done} \\
+\texttt{BTN\_RST\_i} & \texttt{R4} & 34 & \texttt{GPIO\_PSW} & \textit{(Nút \texttt{SW1} ZERO7)} & Nút nhấn Reset cứng trên bo ZERO7 \\
+\texttt{LED\_LOCK\_o} & \texttt{R3} & 34 & \texttt{GPIO\_LED1} & \textit{(LED \texttt{D5} ZERO7)} & Báo \texttt{MMCM locked = '1'} (xung 100\,MHz ổn định) \\
+\texttt{LED\_DONE\_o} & \texttt{R2} & 34 & \texttt{GPIO\_LED2} & \textit{(LED \texttt{D6} ZERO7)} & Báo trực quan trạng thái suy luận xong \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+\section{Từ điển Thuật ngữ Nền tảng cho Người mới}
+% ==============================================================================
+Để người mới bắt đầu tìm hiểu thiết kế mạch số (RTL) có thể đọc thông suốt toàn bộ báo cáo mà không bị vướng thuật ngữ, các khái niệm cốt lõi xuất hiện trong \texttt{tmfn\_host\_bridge} được giải thích trực quan dưới đây:
+
+\begin{conceptbox}{10 Thuật ngữ cốt lõi cần nắm trước khi đọc sơ đồ}
+\begin{enumerate}
+  \item \textbf{SPI Mode 0 (\texttt{CPOL=0, CPHA=0}):} Chuẩn truyền nối tiếp đồng bộ 4 dây. Khi rảnh, xung \texttt{SCLK} ở mức thấp (\texttt{CPOL=0}); cả hai bên \textbf{lấy mẫu dữ liệu ở cạnh lên \texttt{SCLK}} (\texttt{0}$\to$\texttt{1}) và \textbf{đổi dữ liệu ở cạnh xuống} (\texttt{1}$\to$\texttt{0}) hoặc sau khi đã chốt mẫu an toàn (\texttt{CPHA=0}).
+  \item \textbf{Tín hiệu mức thấp tích cực (\texttt{CS\_n}, ký hiệu \texttt{\_n}):} Khi \texttt{SPI\_CS\_n = '0'}, Raspberry Pi 5 đang chọn FPGA để nói chuyện; ngay khi Pi 5 kéo \texttt{SPI\_CS\_n = '1'}, giao dịch kết thúc và FPGA lập tức hồi về trạng thái chờ \texttt{HB\_IDLE}.
+  \item \textbf{Trở kháng cao (\textit{Tri-State / Hi-Z}, ký hiệu \texttt{'Z'}):} Khi không được chọn (\texttt{CS\_n = '1'}), FPGA ngắt đầu ra \texttt{SPI\_MISO} thành trạng thái ``nhả dây'' để không tranh chấp điện áp nếu Pi 5 cắm thêm thiết bị SPI khác.
+  \item \textbf{Thứ tự bit \texttt{MSB-first} vs Thứ tự byte \texttt{LSB-first}:} Trên dây SPI, mỗi byte 8-bit được truyền từ bit cao nhất trước (\texttt{bit 7 $\to$ bit 0}: \texttt{MSB-first}). Nhưng khi gom 8 byte thành 1 từ \texttt{64-bit} (hoặc 9 byte thành \texttt{72-bit}), Byte 0 được xếp vào vùng bit thấp nhất \texttt{[7:0]}, Byte 1 vào \texttt{[15:8]}... (\texttt{LSB-first}) để khớp 100\% với quy ước HWC-8 của lõi \texttt{tmfn\_top}.
+  \item \textbf{Đồng bộ hóa 3-FF CDC (\texttt{ASYNC\_REG = "TRUE"}):} Khi tín hiệu ngoài (như \texttt{SCLK}) chuyển trạng thái đúng sát cạnh lên xung 100\,MHz, Flip-Flop đầu tiên (\texttt{ff0}) có thể rơi vào trạng thái điện áp lơ lửng (\textit{Metastability}). Đặt nối tiếp \texttt{ff0 $\to$ ff1} cho nó trọn 10\,ns để ổn định về hẳn 0 hoặc 1; thêm \texttt{ff2} để so sánh \texttt{ff1} với \texttt{ff2} nhằm bắt chính xác cạnh lên (\texttt{sclk\_rise = !ff2 \& ff1}) và cạnh xuống (\texttt{sclk\_fall = ff2 \& !ff1}).
+  \item \textbf{Kéo dài xung (\textit{Pulse Stretcher}):} Lõi \texttt{tmfn\_top} cũng có bộ đồng bộ 2-FF ở đầu vào \texttt{Ext\_RST\_i} và \texttt{Load\_Done\_i}. Thay vì phát xung rộng 1 chu kỳ (10\,ns) dễ bị trượt, cầu nối kéo rộng xung lên đúng \textbf{8 chu kỳ (80\,ns)} để lõi bắt trúng 100\%.
+  \item \textbf{Bộ gom dùng chung (\textit{Shared Deserializer / Packer}):} Do tại một thời điểm Pi 5 chỉ nạp hoặc Ảnh (\texttt{64b}), hoặc Trọng số (\texttt{64b}), hoặc Tham số (\texttt{72b}), cầu nối chỉ dùng \textbf{duy nhất 1 thanh ghi \texttt{pack\_reg[71:0]}} thay vì 3 thanh ghi riêng, giảm tối đa số Flip-Flop và không cần FIFO.
+  \item \textbf{Đọc trước địa chỉ (\textit{Pre-fetch}):} Trong chế độ đọc Embedding \texttt{0x08}, ngay khi chốt xong Word 0 (64-bit), cầu nối lập tức tăng địa chỉ \texttt{emb\_addr\_r} lên \texttt{1} để bộ nhớ LUTRAM chuẩn bị sẵn Word 1 từ trước; khi xuất xong Byte 7 của Word 0, Word 1 đã đứng sẵn trên cổng \texttt{Emb\_i} mà không mất chu kỳ chờ.
+  \item \textbf{Gán mặc định chống Latch (\textit{0 Latch}):} Trong mạch tổ hợp VHDL (\texttt{process} của FSM), nếu quên gán giá trị cho một tín hiệu điều khiển ở một nhánh \texttt{case}, Vivado sẽ suy diễn phần tử nhớ chốt (\textit{Latch}) gây lỗi định thời. Gán mặc định mọi tín hiệu Control \texttt{:= '0'} ngay đầu khối \texttt{process} đảm bảo tổng hợp sạch \textbf{0 Latch}.
+  \item \textbf{FSMD vs Datapath vs FSM:} \textbf{FSMD} mô tả \textit{thuật toán làm cái gì theo từng bước}; \textbf{Datapath} là \textit{các khối phần cứng + dây nối thực hiện phép tính và lưu trữ}; còn \textbf{FSM} là \textit{bộ não phát ra tín hiệu bật/tắt các khối trong Datapath ở từng chu kỳ xung nhịp}.
+\end{enumerate}
+\end{conceptbox}
+
+% ==============================================================================
+\section{Kiến trúc Dataflow \& Giao thức 9 Lệnh SPI (\texttt{0x01..0x09})}
+% ==============================================================================
+
+\subsection{Luồng dữ liệu toàn hệ thống (End-to-End Workflow \& Dataflow)}
+Hình~\ref{fig:hb_dataflow} mô tả trọn vẹn đường đi của dữ liệu từ lúc Raspberry Pi 5 tiền xử lý ảnh khuôn mặt đến khi nhận lại 128 byte Embedding từ lõi \texttt{tmfn\_top} qua \texttt{tmfn\_host\_bridge}:
+
+\begin{enumerate}
+  \item \textbf{Chuẩn bị dữ liệu (Pi 5):} Ảnh khuôn mặt căn chỉnh $112\times 112$ được thu nhỏ về $64\times 64\times 3$, gập \textit{Space-to-Depth} ($r=2$, 0 phép nhân) thành $32\times 32\times 12$ và đệm 0 lên 16 kênh theo chuẩn HWC-8 thành \textbf{16.384 byte} (\texttt{2.048 từ 64-bit}). Trọng số 18 tầng (\texttt{217.952\,B}) và tham số 18 tầng (\texttt{22.752\,B}) được nạp sẵn vào RAM của Pi 5.
+  \item \textbf{Khởi động suy diễn:} Pi 5 gửi lần lượt \texttt{0x01} (Reset lõi), \texttt{0x02} (nạp 16.384\,B ảnh vào Ping-Pong Bank A) và \texttt{0x03} (kéo \texttt{Start\_o = '1'}).
+  \item \textbf{Vòng lặp nạp 18 tầng (\texttt{Layer\_Idx = 0..17}):} Khi thấy \texttt{Load\_Req = '1'} (qua chân GPIO \texttt{C8} hoặc lệnh \texttt{0x04}), Pi 5 đọc chỉ số tầng hiện tại, gửi \texttt{0x05} (trọng số 64-bit tầng đó, $\le 32$\,KB), gửi \texttt{0x06} (tham số 72-bit tầng đó, $\le 2{,}25$\,KB), rồi phát \texttt{0x07} (xung \texttt{Load\_Done\_o} 80\,ns) để lõi tính tầng đó.
+  \item \textbf{Thu hồi kết quả \& So khớp:} Khi \texttt{Done = '1'} (chân GPIO \texttt{D8} hoặc \texttt{0x04}), Pi 5 gửi \texttt{0x08} + 1 Dummy Byte và đọc về đúng \textbf{128 byte INT8}, phát \texttt{0x09} nhả \texttt{Start\_o}, rồi chuẩn hóa L2 và tính tích vô hướng Cosine (ngưỡng $\ge 0{,}242$).
+\end{enumerate}
+
+\begin{landscape}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\linewidth, height=0.80\textheight, keepaspectratio]{hb_fig1_dataflow.png}
+  \caption{Sơ đồ Workflow \& Dataflow toàn hệ thống Raspberry Pi 5 (Host) $\leftrightarrow$ \texttt{tmfn\_host\_bridge} $\leftrightarrow$ \texttt{tmfn\_top} trên bo ZERO7 (\texttt{XC7S25}).}
+  \label{fig:hb_dataflow}
+\end{figure}
+\end{landscape}
+
+\subsection{Bảng đặc tả Giao thức 9 Lệnh SPI (\texttt{0x01} -- \texttt{0x09})}
+Mỗi giao dịch SPI được đóng khung bởi 1 lần kéo \texttt{SPI\_CS\_n = '0'} và nhả \texttt{SPI\_CS\_n = '1'}. Byte đầu tiên (Byte 0) luôn là mã lệnh 8-bit (\textbf{Opcode}):
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết 9 Opcode giao tiếp SPI Mode 0 của \texttt{tmfn\_host\_bridge}.}
+\label{tab:opcodes}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}cllcY@{}}
+\toprule
+\textbf{Opcode} & \textbf{Tên lệnh} & \textbf{Hướng} & \textbf{Payload} & \textbf{Hành động phần cứng trên \texttt{tmfn\_host\_bridge}} \\
+\midrule
+\texttt{0x01} & \texttt{CMD\_SOFT\_RST} & Pi 5 $\to$ FPGA & 0 B & Kéo \texttt{Ext\_RST\_o = '1'} đủ 8 clk (80\,ns); xóa \texttt{start\_r := '0'}. \\
+\texttt{0x02} & \texttt{CMD\_WRITE\_IMG} & Pi 5 $\to$ FPGA & 16.384 B & Gom mỗi 8 byte $\to$ \texttt{Img\_Data\_o[63:0]} + phát \texttt{Img\_Valid\_o} 1 clk. \\
+\texttt{0x03} & \texttt{CMD\_START} & Pi 5 $\to$ FPGA & 0 B & Chốt \texttt{start\_r := '1'} $\to$ kéo \texttt{Start\_o = '1'} khởi chạy lõi. \\
+\texttt{0x04} & \texttt{CMD\_READ\_STATUS} & FPGA $\to$ Pi 5 & 1 B & Đẩy byte \texttt{\{Done, Load\_Req, start\_r, Layer\_Idx[4:0]\}} ra \texttt{MISO}. \\
+\texttt{0x05} & \texttt{CMD\_WRITE\_WGT} & Pi 5 $\to$ FPGA & $\le 32.768$\,B & Gom mỗi 8 byte $\to$ \texttt{Wgt\_Data\_o[63:0]} + phát \texttt{Wgt\_Valid\_o} 1 clk. \\
+\texttt{0x06} & \texttt{CMD\_WRITE\_PRM} & Pi 5 $\to$ FPGA & $\le 2.304$\,B & Gom mỗi 9 byte $\to$ \texttt{Prm\_Data\_o[71:0]} (\texttt{Bias|M|$\alpha$}) + \texttt{Prm\_Valid\_o}. \\
+\texttt{0x07} & \texttt{CMD\_LOAD\_DONE} & Pi 5 $\to$ FPGA & 0 B & Kéo \texttt{Load\_Done\_o = '1'} đủ 8 clk (80\,ns) cho 2-FF CDC của lõi. \\
+\texttt{0x08} & \texttt{CMD\_READ\_EMB} & FPGA $\to$ Pi 5 & 1 Dummy + 128 B & Đồng bộ 1 Dummy Byte (chốt Word 0 \& pre-fetch), đẩy 128\,B ra \texttt{MISO}. \\
+\texttt{0x09} & \texttt{CMD\_CLEAR\_START} & Pi 5 $\to$ FPGA & 0 B & Xóa \texttt{start\_r := '0'} $\to$ đưa lõi \texttt{tmfn\_top} về \texttt{S\_RESET}. \\
+Khác & \textit{(Opcode lạ)} & --- & Bỏ qua & Chuyển thẳng vào \texttt{HB\_WAIT\_CS\_HI}, không phát xung rác ra lõi. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Phân tích Ngân sách Băng thông \& Kiểm chứng không tràn bộ đệm}
+Tổng lượng byte truyền qua SPI cho trọn 1 khung ảnh nhận diện:
+\[
+  N_{\text{byte}} = 16.384\;\text{(Img)} + 217.952\;\text{(Wgt 18 tầng)} + 22.752\;\text{(Prm 18 tầng)} + 128\;\text{(Emb)} \approx 257.216\;\text{byte} \approx 251{,}19\;\text{KB}
+\]
+Thời gian truyền SPI thuần $T_{\text{SPI}} = \frac{8 \times N_{\text{byte}}}{f_{\text{SCLK}}}$ cộng độ trễ tính toán lõi đã đo chính xác trên GHDL ($T_{\text{core}} = 1.016.617\;\text{clk} \approx 10{,}17\;\text{ms}$ @ 100\,MHz):
+
+\begin{table}[H]
+\centering\small
+\caption{Ngân sách thời gian thực thi toàn hệ thống theo tần số bus SPI $f_{\text{SCLK}}$ (tại \texttt{CLK = 100\,MHz}).}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}Ycccc@{}}
+\toprule
+\textbf{Cấu hình SPI} & \textbf{$T_{\text{SPI}}$ (251,2 KB)} & \textbf{$T_{\text{core}}$ (100 MHz)} & \textbf{Tổng độ trễ} & \textbf{Tốc độ} \\
+\midrule
+SPI 10\,MHz (Chuẩn \texttt{sclk\_fall}) & $\approx 205{,}8$\,ms & $10{,}17$\,ms & $\approx 216{,}0$\,ms & $\approx 4{,}6$\,FPS \\
+\textbf{SPI 20\,MHz (Bù trễ CDC \texttt{sclk\_rise})} & $\approx 102{,}9$\,ms & $10{,}17$\,ms & $\mathbf{\approx 113{,}1\,\text{ms}}$ & $\mathbf{\approx 8{,}8\,\text{FPS}}$ \\
+SPI 25\,MHz (Cận biên 3-FF CDC) & $\approx 82{,}3$\,ms & $10{,}17$\,ms & $\approx 92{,}5$\,ms & $\approx 10{,}8$\,FPS \\
+Nâng cấp: Async FIFO @ 50\,MHz & $\approx 41{,}2$\,ms & $10{,}17$\,ms & $\approx 51{,}3$\,ms & $\approx 19{,}5$\,FPS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{verifybox}{Chứng minh toán học không bao giờ tràn dữ liệu (0 FIFO)}
+Ngay cả ở tốc độ SPI cực đại $f_{\text{SCLK}} = 25$\,MHz ($T_{\text{SCLK}} = 40$\,ns), thời gian tối thiểu để gom đủ 1 từ 64-bit (64 bit) là $64 \times 40\;\text{ns} = \mathbf{2.560\;\text{ns}}$ (\textbf{256 chu kỳ} đồng hồ 100\,MHz). Trong khi đó, BRAM nội của \texttt{tmfn\_top} tiêu thụ trọn 1 từ 64-bit chỉ trong \textbf{1 chu kỳ (10\,ns)}. Băng thông ghi BRAM nhanh gấp \textbf{256 lần} tốc độ đẩy dữ liệu từ SPI $\implies$ \textbf{không bao giờ xảy ra tràn (overflow)}, cho phép loại bỏ hoàn toàn bộ đệm FIFO và đạt chi phí \textbf{0 BRAM}.
+\end{verifybox}
+
+% ==============================================================================
+\section{Phát triển Thiết kế từ Mã giả sang FSMD 12 Bước}
+% ==============================================================================
+
+\subsection{Bảng giải thích biến \& thanh ghi khai báo trong Mã giả}
+Trước khi đọc mã giả, bảng dưới đây giải thích rõ ý nghĩa của từng biến trạng thái để người mới theo dõi mượt mà:
+
+\begin{table}[H]
+\centering
+\caption{Từ điển các thanh ghi và cờ trạng thái dùng trong Mã giả \texttt{tmfn\_host\_bridge}.}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}llY@{}}
+\toprule
+\textbf{Tên biến / Thanh ghi} & \textbf{Độ rộng} & \textbf{Nhiệm vụ trong mạch phần cứng} \\
+\midrule
+\texttt{sclk\_ff, cs\_ff, mosi\_ff} & 3b, 3b, 2b & Chuỗi Flip-Flop CDC khử metastability; sinh \texttt{sclk\_rise}, \texttt{sclk\_fall}, \texttt{cs\_sync}, \texttt{mosi\_sync}. \\
+\texttt{rx\_shreg, tx\_shreg} & 8-bit & Thanh ghi dịch nhận bit từ \texttt{MOSI} và đẩy bit ra \texttt{MISO}. \\
+\texttt{bit\_cnt} & 3-bit (0..7) & Đếm số bit đã nhận trong 1 byte; khi \texttt{bit\_cnt == 7} ở \texttt{sclk\_rise} $\to$ phát cờ \texttt{rx\_byte\_done}. \\
+\texttt{opcode\_r} & 8-bit & Chốt Byte 0 của khung SPI để rẽ nhánh vào 1 trong 9 lệnh \texttt{0x01..0x09}. \\
+\texttt{pack\_reg} & 72-bit & Thanh ghi gom dùng chung (LSB-first): chứa 8B (\texttt{[63:0]}) hoặc 9B (\texttt{[71:0]}). \\
+\texttt{byte\_cnt} & 4-bit (0..8) & Đếm byte trong 1 từ (0..7 cho 64-bit; 0..8 cho 72-bit; 0..7 khi tách Embedding). \\
+\texttt{tx\_word\_r, emb\_addr\_r} & 64-bit, 4-bit & Chốt 1 từ 64-bit từ \texttt{Emb\_i} và quét địa chỉ \texttt{0..15} (16 từ = 128\,B). \\
+\texttt{pulse\_cnt} & 3-bit (0..7) & Bộ đếm kéo dài xung \texttt{Ext\_RST\_o} và \texttt{Load\_Done\_o} đủ 8 chu kỳ 100\,MHz (80\,ns). \\
+\texttt{start\_r} & 1-bit & Thanh ghi giữ mức \texttt{Start\_o} bền vững qua nhiều khung SPI cho đến khi có \texttt{0x09} hoặc \texttt{0x01}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Mã giả Phía Raspberry Pi 5 (Host Master) \& Phía FPGA (\texttt{tmfn\_host\_bridge} Slave)}
+
+\begin{lstlisting}[caption={Mã giả điều phối 1 khung ảnh trên Raspberry Pi 5 (\texttt{spidev}, SPI Mode 0).}]
+function run_inference_on_zero7(img_hwc8_16KB, wgt_list[0..17], prm_list[0..17]):
+    spi_xfer([0x01])                           // 1. Soft Reset sach loi tmfn_top (80 ns)
+    spi_xfer([0x02] + img_hwc8_16KB)           // 2. Nap 16.384 B anh vao Ping-Pong Bank A
+    spi_xfer([0x03])                           // 3. Keo Start_o = '1' khoi chay loi
+
+    for layer in 0 .. 17:                      // 4. Vong lap nap dong tung tang
+        wait until (GPIO_Load_Req == 1) or (read_status().Load_Req == 1)
+        spi_xfer([0x05] + wgt_list[layer])     //    Nap Weight Buffer (<= 32 KB, 8B -> 64b)
+        spi_xfer([0x06] + prm_list[layer])     //    Nap Param Buffer  (<= 2,25 KB, 9B -> 72b)
+        spi_xfer([0x07])                       //    Phat xung Load_Done_o (80 ns) -> chay tang
+
+    wait until (GPIO_Done == 1) or (read_status().Done == 1)
+    raw = spi_xfer([0x08, 0x00] + [0x00]*128)  // 5. Gui 0x08 + 1 Dummy Byte, doc 128 B Emb
+    spi_xfer([0x09])                           // 6. Nha Start_o = '0' dua loi ve IDLE
+    return l2_normalize(raw[2 : 130])          // 7. Chuan hoa L2 -> So khop Cosine >= 0,242
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Mã giả hoạt động chuẩn chu kỳ 100\,MHz của \texttt{tmfn\_host\_bridge} (FPGA Slave).}]
+on every rising_edge(CLK_100MHz):
+    // 1) Luon dong bo 3-FF CDC & bat canh SCLK/CS_n/MOSI
+    update_3ff_cdc(SPI_SCLK, SPI_CS_n, SPI_MOSI) -> (sclk_rise, sclk_fall, cs_sync, mosi_sync)
+    Img_Valid_o <= '0';  Wgt_Valid_o <= '0';  Prm_Valid_o <= '0'   // Mac dinh xung 1-clk
+
+    if (cs_sync == '1'):                       // Nha CS_n bat ky luc nao -> hoi sach HB_IDLE
+        state <= HB_IDLE;  bit_cnt <= 0;  byte_cnt <= 0;  pulse_cnt <= 0;  MISO <= 'Z'
+    else:
+        case state:
+          HB_IDLE:         state <= HB_RX_OPCODE
+          HB_RX_OPCODE:    shift MOSI on sclk_rise; if rx_byte_done: opcode_r <= rx_byte; state <= HB_DECODE
+          HB_DECODE:       branch by opcode_r (0x01..0x09) -> state 4..10; others -> HB_WAIT_CS_HI
+          HB_PULSE_RST:    Ext_RST_o <= '1'; start_r <= '0'; hold 8 clks -> HB_WAIT_CS_HI
+          HB_SET_START:    start_r <= (opcode_r == 0x03); -> HB_WAIT_CS_HI
+          HB_PULSE_LDONE:  Load_Done_o <= '1'; hold 8 clks -> HB_WAIT_CS_HI
+          HB_TX_STATUS:    shift out Status_8b = {Done, Load_Req, start_r, Layer_Idx} to MISO
+          HB_STREAM_64B:   on rx_byte_done: pack_reg[8*byte_cnt+7 : 8*byte_cnt] <= rx_byte
+                           if byte_cnt == 7: assert Img_Valid_o/Wgt_Valid_o (registered); byte_cnt <= 0
+          HB_STREAM_72B:   on rx_byte_done: pack_reg[8*byte_cnt+7 : 8*byte_cnt] <= rx_byte
+                           if byte_cnt == 8: assert Prm_Valid_o (registered); byte_cnt <= 0
+          HB_TX_EMB_DUMMY: emb_addr_r <= 0; wait 1 dummy byte -> tx_word_r <= Emb_i;
+                           tx_shreg <= Emb_i[7:0]; emb_addr_r <= 1 (pre-fetch!); -> HB_TX_EMB_DATA
+          HB_TX_EMB_DATA:  shift out tx_shreg to MISO; on every 8th byte latch pre-fetched Emb_i
+                           and increment emb_addr_r++ (total 16 x 64b = 128 B)
+          HB_WAIT_CS_HI:   wait until cs_sync == '1' -> HB_IDLE
+\end{lstlisting}
+
+\subsection{Sơ đồ FSMD 12 Bước chia 4 Pha (\texttt{hb\_fig2\_fsmd})}
+Để người mới dễ nắm bắt mà không bị choáng bởi 12 bước liên tiếp, sơ đồ FSMD ở Hình~\ref{fig:hb_fsmd} nhóm 12 bước thành \textbf{4 Pha tư duy rõ ràng}: \textit{Pha 1 (Chờ khung \& Opcode)} $\to$ \textit{Pha 2 (Lệnh lõi \& Status)} $\to$ \textit{Pha 3 (Nạp Streaming 64b/72b)} $\to$ \textit{Pha 4 (Đọc Embedding \& Kết khung)}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth, height=0.86\textheight, keepaspectratio]{hb_fig2_fsmd.png}
+  \caption{Sơ đồ FSMD chuẩn hóa 12 bước (4 Pha) của khối \texttt{tmfn\_host\_bridge} tại 100\,MHz.}
+  \label{fig:hb_fsmd}
+\end{figure}
+
+% ==============================================================================
+\section{Thiết kế \& Đặc tả Chi tiết Các Khối Chức năng trong Datapath}
+% ==============================================================================
+
+Tuân thủ nguyên tắc thiết kế mạch số chuẩn mực, sơ đồ Datapath ở Hình~\ref{fig:hb_datapath} chỉ hiển thị \textbf{tên khối chức năng + thanh ghi con} và \textbf{đầy đủ 100\% đường dây dữ liệu, tín hiệu nội tại, Control và Status} (toàn bộ chi tiết hoạt động của từng khối được đặc tả tường minh trong các tiểu mục bên dưới).
+
+\begin{landscape}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\linewidth, height=0.81\textheight, keepaspectratio]{hb_fig3_datapath.png}
+  \caption{Sơ đồ Datapath 6 khối chức năng cùng đầy đủ tín hiệu nội tại, Control và Status của \texttt{tmfn\_host\_bridge}.}
+  \label{fig:hb_datapath}
+\end{figure}
+\end{landscape}
+
+\subsection{Khối 1: \texttt{SPI 3-FF CDC \& Edge Detector}}
+\begin{itemize}
+  \item \textbf{Nhiệm vụ:} Cách ly biên xung nhịp bất đồng bộ từ Raspberry Pi 5 sang miền \texttt{100\,MHz} của ZERO7, triệt tiêu metastability và tạo xung phát hiện cạnh lên/xuống dài đúng 1 chu kỳ \texttt{100\,MHz}.
+  \item \textbf{Input:} \texttt{CLK (100\,MHz)}, \texttt{SPI\_SCLK}, \texttt{SPI\_CS\_n}, \texttt{SPI\_MOSI}.
+  \item \textbf{Output nội tại:} \texttt{sclk\_rise}, \texttt{sclk\_fall}, \texttt{mosi\_sync}, \texttt{cs\_sync}.
+  \item \textbf{Cách thiết kế RTL:} Khai báo \texttt{sclk\_ff(2 downto 0)}, \texttt{cs\_ff(2 downto 0)}, \texttt{mosi\_ff(1 downto 0)} kèm thuộc tính \texttt{attribute ASYNC\_REG : string := "TRUE";} để Vivado đặt các Flip-Flop sát nhau trong cùng 1 Slice. Lưu ý quan trọng: \texttt{mosi\_ff} dùng đúng \textbf{2 tầng} để \texttt{mosi\_sync = mosi\_ff(1)} đồng pha tuyệt đối với \texttt{sclk\_ff(1)} khi xét cạnh \texttt{sclk\_rise = (not sclk\_ff(2)) and sclk\_ff(1)}.
+  \item \textbf{Tài nguyên:} 8 FF, $\approx 4$ LUT, 0 BRAM, 0 DSP.
+\end{itemize}
+
+\subsection{Khối 2: \texttt{SPI Byte Shift Engine (8-bit)}}
+\begin{itemize}
+  \item \textbf{Nhiệm vụ:} Chuyển đổi hai chiều giữa dòng bit nối tiếp SPI (1 bit/cạnh \texttt{SCLK}) và byte song song 8-bit nội bộ; quản lý đệm Tri-State cho chân \texttt{SPI\_MISO}.
+  \item \textbf{Input:} \texttt{sclk\_rise}, \texttt{sclk\_fall}, \texttt{mosi\_sync}, \texttt{cs\_sync}, \texttt{tx\_byte(7:0)} (từ \texttt{2$\times$1 TX Mux}); Control: \texttt{rx\_shift\_en}, \texttt{tx\_shift\_en}, \texttt{miso\_oe}, \texttt{bit\_clr}, \texttt{tx\_ld\_next}.
+  \item \textbf{Output:} \texttt{rx\_byte(7:0)}, \texttt{bit\_cnt(2:0)}, \texttt{SPI\_MISO} (\texttt{tx\_shreg(7)} khi \texttt{miso\_oe='1' and cs\_sync='0'}, ngược lại \texttt{'Z'}).
+  \item \textbf{Cách thiết kế RTL:} Đường RX dịch trái \texttt{rx\_shreg <= rx\_shreg(6:0) \& mosi\_sync} ở mỗi \texttt{sclk\_rise} khi \texttt{rx\_shift\_en='1'} và tăng \texttt{bit\_cnt(2:0)}. Đường TX nạp \texttt{tx\_shreg <= tx\_byte} ở ranh giới byte và dịch trái mỗi bit; áp dụng kỹ thuật \textbf{bù trễ CDC (\texttt{tx\_shift} trên \texttt{sclk\_rise})} đã kiểm chứng ở Mục~\ref{sec:python_verify} để mở rộng tốc độ TX lên \textbf{20\,MHz an toàn}.
+  \item \textbf{Tài nguyên:} 19 FF, $\approx 25$ LUT, 0 BRAM, 0 DSP.
+\end{itemize}
+
+\subsection{Khối 3: \texttt{Opcode \& Status Register}}
+\begin{itemize}
+  \item \textbf{Nhiệm vụ:} Lưu mã lệnh 8-bit vừa nhận để FSM rẽ nhánh; ghép byte trạng thái 8-bit cho lệnh \texttt{0x04} và tạo tín hiệu ngắt gộp \texttt{IRQ\_o}.
+  \item \textbf{Input:} \texttt{rx\_byte(7:0)}, \texttt{op\_ld}; từ lõi \texttt{tmfn\_top}: \texttt{Done\_i}, \texttt{Load\_Req\_i}, \texttt{Layer\_Idx\_i(4:0)}; nội tại: \texttt{start\_r}.
+  \item \textbf{Output:} \texttt{opcode\_r(7:0)} (về FSM), \texttt{status\_8b(7:0)} (tới cổng 0 của \texttt{2$\times$1 TX Mux}), \texttt{IRQ\_o = Load\_Req\_i OR Done\_i}.
+  \item \textbf{Cách thiết kế RTL:} \texttt{opcode\_r} là thanh ghi 8-bit chốt đồng bộ khi \texttt{op\_ld='1'}. Byte trạng thái tổ hợp trực tiếp \texttt{Status\_8b <= Done\_i \& Load\_Req\_i \& start\_r \& Layer\_Idx\_i(4:0)} không tốn thêm Flip-Flop.
+  \item \textbf{Tài nguyên:} 8 FF, $\approx 10$ LUT, 0 BRAM, 0 DSP.
+\end{itemize}
+
+\subsection{Khối 4: \texttt{72-bit Shared Deserializer / Packer}}
+\begin{itemize}
+  \item \textbf{Nhiệm vụ:} Gom các byte 8-bit liên tiếp từ \texttt{rx\_byte} thành từ \textbf{64-bit} (cho \texttt{0x02 IMG} và \texttt{0x05 WGT}) hoặc \textbf{72-bit} (cho \texttt{0x06 PRM}) chỉ bằng \textbf{1 thanh ghi dùng chung duy nhất}.
+  \item \textbf{Input:} \texttt{rx\_byte(7:0)}, \texttt{byte\_cnt(3:0)}, Control: \texttt{pack\_en}, \texttt{valid\_en}.
+  \item \textbf{Output:} \texttt{pack\_reg(71:0)} (tới \texttt{Sync Output Regs}: lát \texttt{[63:0]} cho Img/Wgt, toàn phần \texttt{[71:0]} cho Prm).
+  \item \textbf{Cách thiết kế RTL:} Khai báo 9 thanh ghi byte song song (72 FF) sử dụng Byte-Enable theo \texttt{byte\_cnt = 0..8}: khi \texttt{pack\_en='1'}, chỉ đúng 1 trong 9 làn byte được ghi \texttt{rx\_byte} (LSB-first). Khi byte cuối cùng (\texttt{byte\_cnt=7} hoặc \texttt{8}) được chốt, khối đồng thời bật xung \textbf{registered \texttt{Img/Wgt/Prm\_Valid\_o}} trên cùng cạnh clock để ở chu kỳ kế tiếp cả dữ liệu lẫn cờ \texttt{Valid} đều khớp 100\%.
+  \item \textbf{Tài nguyên:} 72 FF, $\approx 45$ LUT, 0 BRAM, 0 DSP.
+\end{itemize}
+
+\subsection{Khối 5: \texttt{64-bit Embedding Serializer} \& \texttt{2$\times$1 TX Mux}}
+\begin{itemize}
+  \item \textbf{Nhiệm vụ:} Đọc lần lượt 16 từ 64-bit từ \texttt{Emb\_Out\_Buf} của lõi \texttt{tmfn\_top} (\texttt{Emb\_Addr\_o = 0..15}) và tách từng từ thành 8 byte đẩy ra \texttt{2$\times$1 TX Mux} $\to$ \texttt{MISO}.
+  \item \textbf{Input:} \texttt{Emb\_i(63:0)} (từ lõi), \texttt{byte\_cnt(3:0)}; Control: \texttt{emb\_ld}, \texttt{emb\_inc}, \texttt{emb\_clr}, \texttt{tx\_mux\_sel}.
+  \item \textbf{Output:} \texttt{Emb\_Addr\_o(3:0)} (tới lõi), \texttt{emb\_byte(7:0)} $\to$ \texttt{2$\times$1 TX Mux} $\to$ \texttt{tx\_byte(7:0)}.
+  \item \textbf{Cách thiết kế RTL:} Gồm thanh ghi chốt \texttt{tx\_word\_r(63:0)}, bộ đếm 4-bit \texttt{emb\_addr\_r(3:0)} và mạch chọn \texttt{8$\times$1 Byte Mux} điều khiển bởi \texttt{byte\_cnt(2:0)}. Áp dụng \textbf{pre-fetch 1 từ}: khi chốt Word 0 ở cuối Dummy Byte, lập tức tăng \texttt{emb\_addr\_r <= 1} để \texttt{Emb\_i} luôn đi trước 1 từ, loại bỏ hoàn toàn độ trễ đọc khi chuyển từ 64-bit.
+  \item \textbf{Tài nguyên:} 68 FF, $\approx 60$ LUT, 0 BRAM, 0 DSP.
+\end{itemize}
+
+\subsection{Khối 6: \texttt{Counters, Pulse Stretcher, 5$\times$ Comparators} \& \texttt{Sync Output Regs}}
+\begin{itemize}
+  \item \textbf{Nhiệm vụ:} Điều hành các bộ đếm \texttt{byte\_cnt(3:0)}, \texttt{pulse\_cnt(2:0)}, thanh ghi giữ mức \texttt{start\_r}, bộ kéo xung 8 chu kỳ (\texttt{80\,ns}) cho \texttt{Ext\_RST\_o} và \texttt{Load\_Done\_o}, cùng 5 bộ so sánh phát cờ Status về FSM; chốt đồng bộ toàn bộ đầu ra 100\,MHz sang \texttt{tmfn\_top}.
+  \item \textbf{Input:} \texttt{cs\_sync}, \texttt{bit\_cnt(2:0)}, \texttt{pack\_reg(71:0)}; Control: \texttt{byte\_clr/inc}, \texttt{pulse\_clr/inc}, \texttt{start\_set/clr}, \texttt{rst\_pulse\_en}, \texttt{ldone\_pulse\_en}.
+  \item \textbf{Output:} 5 cờ Status về FSM (\texttt{cs\_sync}, \texttt{rx\_byte\_done}, \texttt{word64\_done}, \texttt{word72\_done}, \texttt{pulse\_done}); các cổng lõi đồng bộ (\texttt{Img/Wgt/Prm\_Data\_o + Valid}, \texttt{Start\_o}, \texttt{Ext\_RST\_o}, \texttt{Load\_Done\_o}).
+  \item \textbf{Tài nguyên:} $\approx 16$ FF (kể cả FSM 4-bit), $\approx 40$ LUT, 0 BRAM, 0 DSP.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Tổng hợp ước lượng tài nguyên phần cứng của \texttt{tmfn\_host\_bridge} trên \texttt{XC7S25CSGA225-1}.}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}Ycccc@{}}
+\toprule
+\textbf{Khối chức năng} & \textbf{FF} & \textbf{LUT6} & \textbf{BRAM36} & \textbf{DSP48E1} \\
+\midrule
+1. SPI 3-FF CDC \& Edge Detector & 8 & $\sim 4$ & 0 & 0 \\
+2. SPI Byte Shift Engine (RX/TX 8-bit) & 19 & $\sim 25$ & 0 & 0 \\
+3. Opcode \& Status Register & 8 & $\sim 10$ & 0 & 0 \\
+4. 72-bit Shared Deserializer / Packer & 72 & $\sim 45$ & 0 & 0 \\
+5. 64-bit Embedding Serializer + 2$\times$1 TX Mux & 68 & $\sim 60$ & 0 & 0 \\
+6. Counters, Pulse Stretcher, 5$\times$ Comp \& FSM & 16 & $\sim 40$ & 0 & 0 \\
+\midrule
+\textbf{TỔNG CỘNG \texttt{tmfn\_host\_bridge}} & \textbf{$\sim 191$ (0,65\%)} & \textbf{$\sim 184$ (1,26\%)} & \textbf{0 / 45 (0\%)} & \textbf{0 / 80 (0\%)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+\section{Bộ điều khiển FSM 12 Trạng thái (\texttt{4-bit}, \texttt{0 Latch})}
+% ==============================================================================
+
+Bộ điều khiển FSM (Hình~\ref{fig:hb_fsm}) ánh xạ \textbf{1-đối-1 theo đúng 4 Pha} của FSMD bằng thanh ghi trạng thái 4-bit (\texttt{"0000"} -- \texttt{"1011"}). Mọi tín hiệu Control đều được gán mặc định \texttt{:= '0'} trước lệnh \texttt{case} để đảm bảo tổng hợp \textbf{0 Latch} trên Vivado; đồng thời mọi trạng thái Streaming đều kiểm tra ưu tiên cao nhất \texttt{cs\_sync = '1' $\to$ "0000"} để phục hồi tức thì khi Pi 5 ngắt khung SPI.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth, height=0.84\textheight, keepaspectratio]{hb_fig4_fsm.png}
+  \caption{Biểu đồ FSM 12 trạng thái (4-bit, ánh xạ 1-đối-1 với FSMD và Datapath) của \texttt{tmfn\_host\_bridge}.}
+  \label{fig:hb_fsm}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Bảng ánh xạ 12 trạng thái FSM (\texttt{4-bit}) và tín hiệu Control tích cực của \texttt{tmfn\_host\_bridge}.}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}cclYY@{}}
+\toprule
+\textbf{\#} & \textbf{Mã 4b} & \textbf{Tên trạng thái} & \textbf{Tín hiệu Control bật (\texttt{:= '1'})} & \textbf{Điều kiện chuyển trạng thái} \\
+\midrule
+1 & \texttt{"0000"} & \texttt{HB\_IDLE} & \texttt{bit\_clr, byte\_clr, pulse\_clr, emb\_clr}; \texttt{miso\_oe='0'} & \texttt{cs\_sync='0'} $\to$ \texttt{"0001"} \\
+2 & \texttt{"0001"}* & \texttt{HB\_RX\_OPCODE} & \texttt{rx\_shift\_en, byte\_clr}; \texttt{op\_ld:=rx\_byte\_done} & \texttt{cs='1'}$\to$\texttt{"0000"}; \texttt{rx\_byte\_done}$\to$\texttt{"0010"} \\
+3 & \texttt{"0010"} & \texttt{HB\_DECODE} & \texttt{pulse\_clr}; \texttt{tx\_ld\_status(0x04)}; \texttt{emb\_clr(0x08)} & Rẽ 7 nhánh theo \texttt{opcode\_r} (lạ $\to$ \texttt{"1011"}) \\
+4 & \texttt{"0011"} & \texttt{HB\_PULSE\_RST} & \texttt{rst\_pulse\_en, start\_clr, pulse\_inc} & \texttt{pulse\_done='1'} (8 clk) $\to$ \texttt{"1011"} \\
+5 & \texttt{"0100"} & \texttt{HB\_SET\_START} & \texttt{start\_set(0x03)} / \texttt{start\_clr(0x09)} & Vô điều kiện (1 clk) $\to$ \texttt{"1011"} \\
+6 & \texttt{"0101"} & \texttt{HB\_PULSE\_LDONE} & \texttt{ldone\_pulse\_en, pulse\_inc} & \texttt{pulse\_done='1'} (8 clk) $\to$ \texttt{"1011"} \\
+7 & \texttt{"0110"} & \texttt{HB\_TX\_STATUS} & \texttt{miso\_oe, tx\_shift\_en}; \texttt{tx\_mux\_sel='0'} & \texttt{cs\_sync='1'} $\to$ \texttt{"0000"} \\
+8 & \texttt{"0111"}* & \texttt{HB\_STREAM\_64B} & \texttt{rx\_shift\_en}; \texttt{pack\_en/byte\_inc:=rx\_byte\_done}; \texttt{valid\_en/byte\_clr:=word64\_done} & \texttt{cs\_sync='1'} $\to$ \texttt{"0000"} \\
+9 & \texttt{"1000"}* & \texttt{HB\_STREAM\_72B} & \texttt{rx\_shift\_en}; \texttt{pack\_en/byte\_inc:=rx\_byte\_done}; \texttt{valid\_en/byte\_clr:=word72\_done} & \texttt{cs\_sync='1'} $\to$ \texttt{"0000"} \\
+10 & \texttt{"1001"} & \texttt{HB\_TX\_EMB\_DUMMY} & \texttt{rx\_shift\_en, byte\_clr, tx\_mux\_sel='1'}; \texttt{emb\_ld/inc:=rx\_byte\_done} & \texttt{cs='1'}$\to$\texttt{"0000"}; \texttt{rx\_byte\_done}$\to$\texttt{"1010"} \\
+11 & \texttt{"1010"}* & \texttt{HB\_TX\_EMB\_DATA} & \texttt{miso\_oe, tx/rx\_shift\_en, tx\_mux\_sel='1'}; \texttt{byte\_inc/tx\_ld\_next:=rx\_byte\_done}; \texttt{emb\_ld/inc:=word64\_done} & \texttt{cs\_sync='1'} $\to$ \texttt{"0000"} \\
+12 & \texttt{"1011"} & \texttt{HB\_WAIT\_CS\_HI} & \textit{(Mọi Control = \texttt{'0'})} & \texttt{cs\_sync='1'} $\to$ \texttt{"0000"} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+\section{Kiểm thử Mô phỏng FSMD bằng Python \& Phát hiện Sớm Lỗi RTL}
+\label{sec:python_verify}
+% ==============================================================================
+
+\subsection{Mục đích \& Kiến trúc Bộ mô phỏng \texttt{verify\_host\_bridge\_fsmd.py}}
+Trước khi viết code VHDL và tổng hợp trên Vivado, toàn bộ thiết kế FSMD + Datapath + FSM được mô phỏng chặt chẽ bằng phần mềm Python thuần chuẩn (\texttt{TinyMobileFaceNet/sim/verify\_host\_bridge\_fsmd.py}, 0 thư viện ngoài) theo đúng \textbf{ngữ nghĩa phần cứng 2-process RTL}:
+\begin{itemize}
+  \item \textbf{Chuẩn chu kỳ 100\,MHz (\texttt{10\,ns}) + trục vật lý \texttt{1\,ns}:} Mọi Flip-Flop của \texttt{tmfn\_host\_bridge} (bao gồm chuỗi 3-FF CDC) và mô hình lõi \texttt{tmfn\_top} (có 2-FF CDC + bắt cạnh \texttt{Load\_Done\_rise}) đều chốt đồng loạt tại cạnh lên 100\,MHz, còn Pi 5 lái sóng \texttt{SCLK/CS\_n/MOSI} với độ lệch pha bất đồng bộ tùy ý \texttt{0..9\,ns}, trễ đệm ra FPGA $t_{\text{CO}} = 5$\,ns và yêu cầu $t_{\text{su}} = 4$\,ns, $t_{\text{hd}} = 2$\,ns của Pi 5.
+  \item \textbf{Dữ liệu kiểm chứng thật 18 tầng:} Nạp trực tiếp từ bộ tệp phần cứng \texttt{packed\_8pe/*.mem} (\texttt{input\_hwc8\_64b.mem}, 18 tầng \texttt{L01..L18\_wgt\_64b.mem} \& \texttt{L01..L18\_prm\_72b.mem}, đối chiếu 128\,B với \texttt{L18\_golden\_64b.mem}).
+\end{itemize}
+
+\subsection{Kết quả Thực nghiệm 6 Bài Kiểm thử}
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp kết quả kiểm thử chức năng, bất đồng bộ và tiêm lỗi của \texttt{verify\_host\_bridge\_fsmd.py}.}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}lcY@{}}
+\toprule
+\textbf{Bài kiểm thử} & \textbf{Kết quả} & \textbf{Chỉ số đo đạc thực tế} \\
+\midrule
+\textbf{Test 1:} 9 Opcode + Pulse + Hi-Z & \textbf{PASS} & 9/9 lệnh chuẩn; \texttt{Ext\_RST\_o = 8 clk (80\,ns)}; \texttt{Load\_Done\_o = 8 clk (80\,ns)}; 0 lỗi Hi-Z. \\
+\textbf{Test 2:} Toàn bộ 18 tầng thật & \textbf{PASS} & \textbf{100\% Bit-Exact:} khớp \textbf{128/128\,B} \texttt{L18\_golden\_64b.mem}, 2.528 từ 72-bit Prm thật, phủ \textbf{12/12 trạng thái FSM}. \\
+\textbf{Test 3:} Fault Injection \& Abort & \textbf{PASS} & Opcode lạ (\texttt{0x00, 0x0A, 0x55, 0xFF}) \& nhả \texttt{CS\_n='1'} giữa chừng (19 bit / 37 bit) đều hồi sạch về \texttt{HB\_IDLE}, 0 xung Valid rác. \\
+\textbf{Test 4:} Quét 10 góc pha (0..9\,ns) & \textbf{PASS} & 10/10 độ lệch pha bất đồng bộ giữa \texttt{SCLK} và \texttt{CLK 100\,MHz} đạt 0 lỗi dữ liệu và 0 vi phạm setup/hold. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Test 5 --- Quét tần số bus SPI $f_{\text{SCLK}}$ tại \texttt{CLK = 100\,MHz} (trễ 3-FF CDC 20--30\,ns + $t_{\text{CO}}$ 5\,ns + $t_{\text{su}}/t_{\text{hd}}$ 4/2\,ns).}
+\label{tab:spi_sweep}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}rcccY@{}}
+\toprule
+\textbf{$f_{\text{SCLK}}$} & \textbf{$T_{\text{half}}$} & \textbf{RX} & \textbf{TX \texttt{sclk\_fall} (Cổ điển)} & \textbf{TX \texttt{sclk\_rise} (Bù trễ CDC)} \\
+\midrule
+5,00\,MHz & 100\,ns & PASS & PASS ($su = +61{,}0$\,ns) & PASS ($su = +161{,}0$\,ns, $hd = +25{,}0$\,ns) \\
+10,00\,MHz & 50\,ns & PASS & PASS ($su = +11{,}0$\,ns) & PASS ($su = +61{,}0$\,ns, $hd = +25{,}0$\,ns) \\
+12,50\,MHz & 40\,ns & PASS & PASS ($su = +1{,}0$\,ns) & PASS ($su = +41{,}0$\,ns, $hd = +25{,}0$\,ns) \\
+16,67\,MHz & 30\,ns & PASS & FAIL ($su = -9{,}0$\,ns) & PASS ($su = +21{,}0$\,ns, $hd = +25{,}0$\,ns) \\
+\textbf{20,00\,MHz} & \textbf{25\,ns} & \textbf{PASS} & FAIL (\texttt{1-bit SLIP}) & \textbf{PASS ($su = +12{,}0$\,ns, $hd = +24{,}0$\,ns)} \\
+25,00\,MHz & 20\,ns & PASS & FAIL (\texttt{1-bit SLIP}) & PASS biên ($su = +1{,}0$\,ns, $hd = +23{,}0$\,ns) \\
+33,33\,MHz & 15\,ns & PASS & FAIL (\texttt{1-bit SLIP}) & FAIL ($su = -8{,}0$\,ns) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Ba lỗi RTL tinh vi được phát hiện \& chặn sớm ngay ở bước kiểm thử Python}
+\begin{verifybox}{Giá trị thực tiễn giúp viết VHDL 1 lần chạy chuẩn, không phải sửa mạch chính}
+\begin{enumerate}
+  \item \textbf{Phải đăng ký hóa xung \texttt{Img/Wgt/Prm\_Valid\_o}:} Nếu phát \texttt{Valid} kiểu tổ hợp ngay lúc \texttt{byte\_cnt==7}, byte cuối cùng chưa kịp chốt vào \texttt{pack\_reg} $\implies$ lõi đọc nhầm byte 7 cũ! Mô phỏng đã chứng minh phát \texttt{Valid} đồng bộ (registered) trên cùng cạnh ghi byte cuối giúp căn chỉnh 100\% giữa dữ liệu và cờ \texttt{Valid}.
+  \item \textbf{Phải pre-fetch \texttt{emb\_addr\_r <= 1} ngay ở trạng thái \texttt{HB\_TX\_EMB\_DUMMY}:} Nếu đợi hết Byte 7 của Word 0 mới tăng địa chỉ, trên cạnh clock đó \texttt{Emb\_i} vẫn giữ Word 0 dẫn tới lặp lại Word 0 thay vì đọc Word 1. Pre-fetch sớm 1 từ đã giải quyết triệt để và đạt \textbf{128/128\,B Bit-Exact}.
+  \item \textbf{Kỹ thuật bù trễ CDC (\texttt{tx\_shift} trên \texttt{sclk\_rise}) tăng gấp đôi trần tốc độ TX:} Bảng~\ref{tab:spi_sweep} chỉ rõ trễ cố định 20--30\,ns của 3-FF CDC làm chế độ \texttt{sclk\_fall} cổ điển bị trượt bit (\texttt{1-bit SLIP}) từ 16,67\,MHz trở lên. Khi chuyển sang dịch \texttt{tx\_shreg} trên \texttt{sclk\_rise} (tận dụng chính 20--30\,ns trễ 3-FF làm biên giữ $t_{\text{hd}} \approx +24$\,ns cho Pi 5), cả 2 chiều RX và TX đều chạy sạch ở \textbf{20\,MHz} với biên setup dư tới $+12$\,ns.
+\end{enumerate}
+\end{verifybox}
+
+\subsection{Ước lượng Đường găng nội bộ tại 100\,MHz (\texttt{XC7S25CSGA225-1})}
+Sử dụng tham số bảo thủ theo datasheet DS189 (\texttt{Speed Grade -1}: $T_{\text{cko}} = 0{,}456$\,ns, $T_{\text{lut6}} = 0{,}124$\,ns, $T_{\text{net}} = 0{,}550$\,ns/mức, $T_{\text{su}} = 0{,}100$\,ns, $T_{\text{unc}} = 0{,}150$\,ns):
+
+\begin{table}[H]
+\centering
+\caption{Test 6 --- Ước lượng đường găng nội bộ của \texttt{tmfn\_host\_bridge} tại 100\,MHz ($T_{\text{clk}} = 10{,}00$\,ns).}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Ycccc@{}}
+\toprule
+\textbf{Đường găng nội bộ (Register-to-Register)} & \textbf{Mức LUT} & \textbf{$T_{\text{data}}$} & \textbf{WNS @ 100\,MHz} & \textbf{$F_{\max}$ ước tính} \\
+\midrule
+1. 3-FF CDC $\to$ \texttt{sclk\_rise} $\to$ \texttt{rx\_shreg / bit\_cnt} & 2 LUT6 & 1,90\,ns & $+7{,}95$\,ns & $\approx 487$\,MHz \\
+2. \texttt{HB\_DECODE} (\texttt{opcode\_r} 8b $\to$ 12-state FSM) & 3 LUT6 & 2,58\,ns & $+7{,}27$\,ns & $\approx 367$\,MHz \\
+3. 72-bit Shared Packer (\texttt{byte\_cnt} $\to$ 9$\times$8b Byte Enable) & 3 LUT6 & 2,58\,ns & $+7{,}27$\,ns & $\approx 367$\,MHz \\
+\textbf{4. 64-bit Emb Serializer (8$\times$1 Byte Mux $\to$ \texttt{tx\_shreg})} & \textbf{4 LUT6} & \textbf{3,25\,ns} & \textbf{$+6{,}60$\,ns} & \textbf{$\approx 294$\,MHz} \\
+5. \texttt{Emb\_Out\_Buf} (LUTRAM) $\to$ \texttt{tx\_word\_r(63:0)} & 3 LUT6 & 2,58\,ns & $+7{,}27$\,ns & $\approx 367$\,MHz \\
+6. Pulse Stretcher \& 5$\times$ Comparators $\to$ FSM & 3 LUT6 & 2,58\,ns & $+7{,}27$\,ns & $\approx 367$\,MHz \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textit{Lưu ý khoa học:} Đường găng nội bộ nặng nhất của cầu nối chỉ ở mức $\approx 3{,}25$\,ns (dư $> 6{,}6$\,ns tại 100\,MHz, hoàn toàn không ảnh hưởng tới \texttt{WNS} của lõi \texttt{tmfn\_top}). Tuy nhiên, mô phỏng Python chỉ xác nhận đúng 100\% logic FSMD và ngân sách trễ CDC; để ký duyệt Timing vật lý cuối cùng vẫn bắt buộc chạy Synthesis và Implementation (Place-and-Route) trên \textbf{AMD Vivado} với tệp ràng buộc \texttt{Zero7\_tmfn.xdc}.
+
+% ==============================================================================
+\section{Tích hợp Hệ thống trên Vivado \& Bo ZERO7 (\texttt{Zero7\_tmfn.xdc})}
+% ==============================================================================
+
+Khi ghép \texttt{Clocking Wizard (MMCM)} + \texttt{tmfn\_host\_bridge} + \texttt{tmfn\_top} thành thực thể đỉnh \texttt{tmfn\_system\_top} trên Vivado để sinh bitstream đầu tiên cho ZERO7:
+
+\begin{enumerate}
+  \item \textbf{Cấu hình \texttt{Clocking Wizard (clk\_wiz\_0)}:} Đặt \texttt{Primary Clock Input = 20.000\,MHz} (nối chân \texttt{B13}), đầu ra \texttt{clk\_out1 = 100.000\,MHz} (qua \texttt{BUFG}), bật cổng \texttt{locked} và tạo reset hệ thống đồng bộ \texttt{rst\_sys <= (not locked) or btn\_rst\_sync}.
+  \item \textbf{Áp dụng tệp ràng buộc chân \texttt{Zero7\_tmfn.xdc}:} Gán đúng chân theo Bảng~\ref{tab:zero7_pins} và cắt đường định thời bất đồng bộ cho các chân vào đã có 3-FF/2-FF CDC:
+\end{enumerate}
+
+\begin{lstlisting}[caption={Đoạn ràng buộc chân cốt lõi \texttt{Zero7\_tmfn.xdc} cho bo ZERO7 (\texttt{XC7S25CSGA225-1}).}]
+# 1. Thach anh onboard 20 MHz (X1) -> Clocking Wizard MMCM (x5 -> 100 MHz)
+set_property -dict { PACKAGE_PIN B13 IOSTANDARD LVCMOS33 } [get_ports CLK_20M_i]
+create_clock -period 50.000 -name clk_20m_pin [get_ports CLK_20M_i]
+
+# 2. Bus SPI0 Slave noi thang Header 40-pin J6 voi Raspberry Pi 5
+set_property -dict { PACKAGE_PIN A8  IOSTANDARD LVCMOS33 } [get_ports SPI_SCLK_i]  ;# RP_GPIO11
+set_property -dict { PACKAGE_PIN A6  IOSTANDARD LVCMOS33 } [get_ports SPI_MOSI_i]  ;# RP_GPIO10
+set_property -dict { PACKAGE_PIN A7  IOSTANDARD LVCMOS33 } [get_ports SPI_MISO_o]  ;# RP_GPIO9
+set_property -dict { PACKAGE_PIN D9  IOSTANDARD LVCMOS33 } [get_ports SPI_CS_n_i]  ;# RP_GPIO8
+
+# 3. Chan bat tay sach (J6) & LED/Nut nhan Debug tren ZERO7 (Bank 34)
+set_property -dict { PACKAGE_PIN C8  IOSTANDARD LVCMOS33 } [get_ports Load_Req_o]  ;# RP_GPIO23
+set_property -dict { PACKAGE_PIN D8  IOSTANDARD LVCMOS33 } [get_ports Done_o]      ;# RP_GPIO24
+set_property -dict { PACKAGE_PIN R4  IOSTANDARD LVCMOS33 } [get_ports BTN_RST_i]   ;# SW1
+set_property -dict { PACKAGE_PIN R3  IOSTANDARD LVCMOS33 } [get_ports LED_LOCK_o]  ;# D5
+set_property -dict { PACKAGE_PIN R2  IOSTANDARD LVCMOS33 } [get_ports LED_DONE_o]  ;# D6
+
+# 4. Cat duong dinh thoi bat dong bo cho cac chan vao da co 3-FF / 2-FF ASYNC_REG
+set_false_path -from [get_ports {SPI_SCLK_i SPI_MOSI_i SPI_CS_n_i BTN_RST_i}]
+\end{lstlisting}
+
+\section*{Kết luận}
+Thiết kế cầu nối \texttt{tmfn\_host\_bridge} đã giải quyết trọn vẹn 3 bài toán cốt lõi (nén 280 dây lõi xuống 4 dây SPI + 2 chân bắt tay, cách ly miền xung nhịp bằng 3-FF CDC và gom/tách 8b $\leftrightarrow$ 64b/72b với \textbf{0 BRAM, 0 DSP, $< 1{,}3\%$ tài nguyên XC7S25}). Toàn bộ kiến trúc từ Dataflow, Mã giả, FSMD 12 bước, Datapath 6 khối đến FSM 12 trạng thái đã được kiểm chứng \textbf{100\% Bit-Exact (128/128\,B)} trên dữ liệu 18 tầng thật bằng Python, phát hiện và khóa chặt 3 lỗi RTL tinh vi ngay trước giai đoạn lập trình VHDL. Kiến trúc hoàn toàn sẵn sàng chuyển sang viết \texttt{tmfn\_host\_bridge.vhd}, tổng hợp cùng \texttt{clk\_wiz\_0} và \texttt{tmfn\_top} trên Vivado để sinh bitstream chạy trực tiếp trên cặp bo \textbf{Raspberry Pi 5 + ZERO7}.
+
+\end{document}
