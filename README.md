@@ -55,8 +55,10 @@ Tác giả: **Nguyễn Sỹ Tuấn Anh** ([@tuananh810-fake](https://github.com/
 
 ```text
 TinyMobileFaceNet/
-├── rtl/                                # Mã nguồn RTL VHDL tổng hợp được (9 tệp, 10 khối chức năng)
-├── tb/                                 # Testbench tự kiểm tra toàn mạng 18 tầng (tb_tmfn_full.vhd)
+├── rtl/                                # Mã nguồn RTL VHDL tổng hợp được (11 tệp: tmfn_top + tmfn_host_bridge + tmfn_system_top)
+├── tb/                                 # Testbench tự kiểm tra (tb_tmfn_full.vhd, tb_host_bridge.vhd, tb_system_top_smoke.vhd)
+├── scripts/                            # Script Tcl tạo IP Vivado Clocking Wizard MMCM (20 MHz -> 100 MHz)
+│   └── create_clk_wiz_100m.tcl
 ├── sim/                                # Bộ mô phỏng kiểm chứng chuẩn chu kỳ 100 MHz bằng Python
 │   └── verify_host_bridge_fsmd.py      # Kiểm thử FSMD/Datapath/FSM Host Bridge (6/6 PASS, 128/128 B)
 ├── constraints/                        # Tệp ràng buộc Vivado XDC cho Spartan-7 XC7S25CSGA225-1
@@ -105,11 +107,21 @@ ghdl -e --std=93c tb_tmfn_full
 ghdl -r --std=93c tb_tmfn_full
 ```
 
-### 2. Kiểm chứng cầu nối `tmfn_host_bridge` (Raspberry Pi 5 ↔ ZERO7 SPI Mode 0)
-- **Ràng buộc chân vật lý bo ZERO7:** [constraints/Zero7_tmfn.xdc](constraints/Zero7_tmfn.xdc) (`CLK20M = B13` → MMCM `100 MHz`, SPI0 `A8/A6/A7/D9`, bắt tay `C8/D8/C9`, nút/LED `R4/R3/R2`).
-- **Chạy kiểm thử chuẩn chu kỳ 100 MHz + quét pha/tần số SPI (không cần thư viện ngoài):**
+### 2. Kiểm chứng cầu nối `tmfn_host_bridge` & Khối đỉnh `tmfn_system_top` (Raspberry Pi 5 ↔ ZERO7 SPI Mode 0)
+- **Mã nguồn RTL & Vivado MMCM:** [rtl/tmfn_host_bridge.vhd](rtl/tmfn_host_bridge.vhd), [rtl/tmfn_system_top.vhd](rtl/tmfn_system_top.vhd), [scripts/create_clk_wiz_100m.tcl](scripts/create_clk_wiz_100m.tcl) (`20 MHz → 100 MHz` MMCM), [constraints/Zero7_tmfn.xdc](constraints/Zero7_tmfn.xdc) (`CLK20M = B13`, SPI0 `A8/A6/A7/D9`, bắt tay `C8/D8/C9`, nút/LED `R4/R3/R2`).
+- **Testbench GHDL (VHDL-93):** [tb/tb_host_bridge.vhd](tb/tb_host_bridge.vhd) (**9/9 PASS**, `0/128` byte embedding lỗi) và [tb/tb_system_top_smoke.vhd](tb/tb_system_top_smoke.vhd) (**PASS** bắt tay SPI ↔ `tmfn_host_bridge` ↔ `tmfn_top`).
+- **Chạy kiểm thử VHDL trên GHDL & mô phỏng chuẩn chu kỳ 100 MHz bằng Python:**
 
 ```bash
+# 1. Mô phỏng RTL VHDL cho Host Bridge & tích hợp tmfn_system_top trên GHDL (khuyến nghị đường dẫn không dấu)
+ghdl -a --std=93c rtl/tmfn_pkg.vhd rtl/tmfn_agu_rom.vhd rtl/tmfn_bram_subsys.vhd \
+  rtl/tmfn_controller.vhd rtl/tmfn_data_router.vhd rtl/tmfn_out_pack.vhd \
+  rtl/tmfn_pe_array_8dsp.vhd rtl/tmfn_post_proc_2dsp.vhd rtl/tmfn_top.vhd \
+  rtl/tmfn_host_bridge.vhd rtl/tmfn_system_top.vhd tb/tb_host_bridge.vhd tb/tb_system_top_smoke.vhd
+ghdl -e --std=93c tb_host_bridge && ghdl -r --std=93c tb_host_bridge --stop-time=500us
+ghdl -e --std=93c tb_system_top_smoke && ghdl -r --std=93c tb_system_top_smoke --stop-time=500us
+
+# 2. Mô phỏng chuẩn chu kỳ 100 MHz + quét pha/tần số SPI bằng Python
 python sim/verify_host_bridge_fsmd.py
 ```
 
